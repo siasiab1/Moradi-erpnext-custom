@@ -11,7 +11,6 @@ from moradi_custom.payment_qr.template import (
     QR_ELEMENT_ID,
     QR_CAPTION_GAP_PX,
     QR_SIZE_PX,
-    QR_ROW_ELEMENT_ID,
     patch_template_data,
 )
 
@@ -49,22 +48,26 @@ class TestTemplatePatch(unittest.TestCase):
         compiled_qr_parent = _find_parent(compiled, QR_ELEMENT_ID)
         compiled_qr = _find(compiled, QR_ELEMENT_ID)
         compiled_caption = _find(compiled, CAPTION_ELEMENT_ID)
-        self.assertEqual(compiled_qr_parent["id"], QR_ROW_ELEMENT_ID)
-        self.assertAlmostEqual(compiled_qr["startY"], 0.0)
+        self.assertEqual(compiled_qr_parent["id"], "SummaryContainer")
+        expected_compiled_y = 4.7 + 162.5 - (
+            QR_SIZE_PX + QR_CAPTION_GAP_PX + CAPTION_HEIGHT_PX + FOOTER_CLEARANCE_PX
+        )
+        self.assertAlmostEqual(compiled_qr["startY"], expected_compiled_y)
         self.assertAlmostEqual(
             compiled_caption["startY"],
-            QR_SIZE_PX + QR_CAPTION_GAP_PX,
+            expected_compiled_y + QR_SIZE_PX + QR_CAPTION_GAP_PX,
         )
-        qr_row = _find(compiled, QR_ROW_ELEMENT_ID)
-        self.assertAlmostEqual(
-            qr_row["height"],
-            QR_SIZE_PX + QR_CAPTION_GAP_PX + CAPTION_HEIGHT_PX + FOOTER_CLEARANCE_PX,
-        )
-        body_children = compiled["body"][0]["childrens"]
+        self.assertEqual(compiled_qr_parent["heightType"], "auto-min-height")
+        self.assertNotIn("overflow", compiled_qr_parent["style"])
+        self.assertEqual(compiled_qr["style"]["top"], "auto")
         self.assertEqual(
-            [child["id"] for child in body_children],
-            ["SummaryContainer", QR_ROW_ELEMENT_ID],
+            compiled_qr["style"]["bottom"],
+            f"{FOOTER_CLEARANCE_PX + CAPTION_HEIGHT_PX + QR_CAPTION_GAP_PX}px",
         )
+        self.assertEqual(compiled_caption["style"]["top"], "auto")
+        self.assertEqual(compiled_caption["style"]["bottom"], f"{FOOTER_CLEARANCE_PX}px")
+        body_children = compiled["body"][0]["childrens"]
+        self.assertEqual([child["id"] for child in body_children], ["SummaryContainer"])
 
 
 def _find(node, element_id):

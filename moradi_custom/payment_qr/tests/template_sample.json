@@ -21,6 +21,11 @@
             "id": "SummaryContainer",
             "type": "rectangle",
             "width": 1122.5,
+            "height": 167.2,
+            "heightType": "auto-min-height",
+            "startY": 376.0,
+            "pageY": 376.0,
+            "style": {},
             "childrens": [
               {
                 "id": "MFTotalsBlock2026",

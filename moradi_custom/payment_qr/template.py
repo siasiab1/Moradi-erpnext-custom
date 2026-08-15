@@ -8,7 +8,6 @@ TOTALS_ELEMENT_ID = "MFTotalsBlock2026"
 QR_ELEMENT_ID = "MFEPCPaymentQR2026"
 CAPTION_ELEMENT_ID = "MFEPCPaymentQRCaption2026"
 CAPTION_TEXT_ELEMENT_ID = "MFEPCPaymentQRCaptionText2026"
-QR_ROW_ELEMENT_ID = "MFEPCPaymentQRRow2026"
 QR_SIZE_PX = 121.0  # 32.01 mm at the Print Designer 96 DPI canvas.
 CAPTION_HEIGHT_PX = 20.0
 QR_CAPTION_GAP_PX = 3.0
@@ -64,7 +63,10 @@ def _find_list_with_child(node, child_id: str):
     return None
 
 
-def _image_element(*, start_x: float, start_y: float) -> dict:
+def _image_element(*, start_x: float, start_y: float, bottom: float | None = None) -> dict:
+    style = {"backgroundColor": "#FFFFFF", "breakInside": "avoid"}
+    if bottom is not None:
+        style.update({"top": "auto", "bottom": f"{bottom}px"})
     return {
         "id": QR_ELEMENT_ID,
         "type": "image",
@@ -93,14 +95,22 @@ def _image_element(*, start_x: float, start_y: float) -> dict:
         "width": QR_SIZE_PX,
         "height": QR_SIZE_PX,
         "styleEditMode": "main",
-        "style": {"backgroundColor": "#FFFFFF", "breakInside": "avoid"},
+        "style": style,
         "classes": [],
         "heightType": "fixed",
         "isElementOverlapping": False,
     }
 
 
-def _caption_element(*, start_x: float, start_y: float) -> dict:
+def _caption_element(*, start_x: float, start_y: float, bottom: float | None = None) -> dict:
+    style = {
+        "border": "none",
+        "borderWidth": "0px",
+        "backgroundColor": "#FFFFFF",
+        "breakInside": "avoid",
+    }
+    if bottom is not None:
+        style.update({"top": "auto", "bottom": f"{bottom}px"})
     return {
         "id": CAPTION_ELEMENT_ID,
         "type": "rectangle",
@@ -114,12 +124,7 @@ def _caption_element(*, start_x: float, start_y: float) -> dict:
         "width": QR_SIZE_PX,
         "height": 20.0,
         "styleEditMode": "main",
-        "style": {
-            "border": "none",
-            "borderWidth": "0px",
-            "backgroundColor": "#FFFFFF",
-            "breakInside": "avoid",
-        },
+        "style": style,
         "classes": [],
         "heightType": "fixed",
         "isElementOverlapping": False,
@@ -174,57 +179,12 @@ def _upsert(children: list[dict], element: dict) -> bool:
 def _remove_managed_elements(children: list[dict]) -> bool:
     original_length = len(children)
     children[:] = [
-        child for child in children if child.get("id") not in {QR_ELEMENT_ID, CAPTION_ELEMENT_ID}
+        child
+        for child in children
+        if child.get("id")
+        not in {QR_ELEMENT_ID, CAPTION_ELEMENT_ID, "MFEPCPaymentQRRow2026"}
     ]
     return len(children) != original_length
-
-
-def _qr_summary_row(*, page_width: float, centered_x: float) -> dict:
-    row_height = QR_SIZE_PX + QR_CAPTION_GAP_PX + CAPTION_HEIGHT_PX + FOOTER_CLEARANCE_PX
-    return {
-        "id": QR_ROW_ELEMENT_ID,
-        "type": "rectangle",
-        "childrens": [
-            _image_element(start_x=centered_x, start_y=0.0),
-            _caption_element(
-                start_x=centered_x,
-                start_y=QR_SIZE_PX + QR_CAPTION_GAP_PX,
-            ),
-        ],
-        "isDraggable": False,
-        "isResizable": False,
-        "isDropZone": False,
-        "startX": 0.0,
-        "startY": 0.0,
-        "pageX": 0.0,
-        "pageY": 0.0,
-        "width": page_width,
-        "height": row_height,
-        "heightType": "fixed",
-        "layoutType": "row",
-        "breakInside": "avoid",
-        "styleEditMode": "main",
-        "style": {
-            "border": "none",
-            "borderWidth": "0px",
-            "backgroundColor": "#FFFFFF",
-        },
-        "classes": ["relative-row"],
-        "isElementOverlapping": False,
-    }
-
-
-def _upsert_after(children: list[dict], element: dict, after_id: str) -> bool:
-    original = copy.deepcopy(children)
-    children[:] = [child for child in children if child.get("id") != element["id"]]
-    after_index = next(
-        (index for index, child in enumerate(children) if child.get("id") == after_id),
-        None,
-    )
-    if after_index is None:
-        raise ValueError(f"Could not place EPC QR row after {after_id!r}")
-    children.insert(after_index + 1, element)
-    return children != original
 
 
 def patch_template_data(editor_body: dict, compiled_layout: dict, settings: dict) -> bool:
@@ -259,8 +219,22 @@ def patch_template_data(editor_body: dict, compiled_layout: dict, settings: dict
     composite_height = QR_SIZE_PX + QR_CAPTION_GAP_PX + CAPTION_HEIGHT_PX
     centered_x = (page_width - QR_SIZE_PX) / 2
     editor_y = page_height - footer_height - FOOTER_CLEARANCE_PX - composite_height
+    compiled_summary_height = max(
+        float(compiled_parent.get("height") or 0),
+        float(compiled_totals.get("startY") or 0) + float(compiled_totals.get("height") or 0),
+    )
+    if compiled_summary_height < composite_height + FOOTER_CLEARANCE_PX:
+        raise ValueError("Print Designer summary row cannot safely contain the EPC QR")
+    compiled_y = compiled_summary_height - composite_height - FOOTER_CLEARANCE_PX
 
     changed = False
+    if compiled_parent.get("heightType") != "auto-min-height":
+        compiled_parent["heightType"] = "auto-min-height"
+        changed = True
+    compiled_parent_style = compiled_parent.get("style")
+    if isinstance(compiled_parent_style, dict) and compiled_parent_style.get("overflow") == "visible":
+        del compiled_parent_style["overflow"]
+        changed = True
     changed |= _upsert(editor_children, _image_element(start_x=centered_x, start_y=editor_y))
     changed |= _upsert(
         editor_children,
@@ -269,7 +243,7 @@ def patch_template_data(editor_body: dict, compiled_layout: dict, settings: dict
             start_y=editor_y + QR_SIZE_PX + QR_CAPTION_GAP_PX,
         ),
     )
-    changed |= _remove_managed_elements(compiled_children)
+    changed |= _remove_managed_elements(compiled_parent_list)
     for footer_name, footer_elements in (compiled_layout.get("footer") or {}).items():
         if not isinstance(footer_elements, list):
             continue
@@ -277,10 +251,21 @@ def patch_template_data(editor_body: dict, compiled_layout: dict, settings: dict
             children = footer_element.get("childrens")
             if isinstance(children, list):
                 changed |= _remove_managed_elements(children)
-    changed |= _upsert_after(
-        compiled_parent_list,
-        _qr_summary_row(page_width=page_width, centered_x=centered_x),
-        compiled_parent["id"],
+    changed |= _upsert(
+        compiled_children,
+        _image_element(
+            start_x=centered_x,
+            start_y=compiled_y,
+            bottom=FOOTER_CLEARANCE_PX + CAPTION_HEIGHT_PX + QR_CAPTION_GAP_PX,
+        ),
+    )
+    changed |= _upsert(
+        compiled_children,
+        _caption_element(
+            start_x=centered_x,
+            start_y=compiled_y + QR_SIZE_PX + QR_CAPTION_GAP_PX,
+            bottom=FOOTER_CLEARANCE_PX,
+        ),
     )
     return changed
 
