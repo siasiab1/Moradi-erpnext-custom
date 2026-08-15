@@ -34,6 +34,34 @@
           }
         ]
       }
-    ]
+    ],
+    "footer": {
+      "firstPage": [
+        {
+          "id": "FooterFirst",
+          "type": "rectangle",
+          "width": 1122.5,
+          "height": 75.6,
+          "childrens": []
+        }
+      ],
+      "lastPage": [
+        {
+          "id": "FooterLast",
+          "type": "rectangle",
+          "width": 1122.5,
+          "height": 75.6,
+          "childrens": []
+        }
+      ]
+    }
+  },
+  "settings": {
+    "page": {
+      "width": 1122.5,
+      "height": 793.7,
+      "footerHeight": 75.6,
+      "footerHeightWithMargin": 75.6
+    }
   }
 }

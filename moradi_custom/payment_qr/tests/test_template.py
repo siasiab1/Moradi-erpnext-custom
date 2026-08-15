@@ -6,8 +6,12 @@ from pathlib import Path
 
 from moradi_custom.payment_qr.template import (
     CAPTION_ELEMENT_ID,
+    CAPTION_HEIGHT_PX,
+    FOOTER_CLEARANCE_PX,
     QR_ELEMENT_ID,
+    QR_CAPTION_GAP_PX,
     QR_SIZE_PX,
+    QR_ROW_ELEMENT_ID,
     patch_template_data,
 )
 
@@ -18,8 +22,9 @@ class TestTemplatePatch(unittest.TestCase):
         data = json.loads(fixture.read_text(encoding="utf-8"))
         editor = data["editor"]
         compiled = data["compiled"]
-        self.assertTrue(patch_template_data(editor, compiled))
-        self.assertFalse(patch_template_data(editor, compiled))
+        settings = data["settings"]
+        self.assertTrue(patch_template_data(editor, compiled, settings))
+        self.assertFalse(patch_template_data(editor, compiled, settings))
         serialized = json.dumps({"editor": editor, "compiled": compiled})
         self.assertEqual(serialized.count(QR_ELEMENT_ID), 2)
         self.assertEqual(serialized.count(CAPTION_ELEMENT_ID), 2)
@@ -35,6 +40,32 @@ class TestTemplatePatch(unittest.TestCase):
             self.assertEqual(caption["heightType"], "fixed")
             self.assertEqual(caption["childrens"][0]["startX"], 0.0)
 
+        editor_qr = _find(editor, QR_ELEMENT_ID)
+        expected_editor_y = 793.7 - 75.6 - FOOTER_CLEARANCE_PX - (
+            QR_SIZE_PX + QR_CAPTION_GAP_PX + CAPTION_HEIGHT_PX
+        )
+        self.assertAlmostEqual(editor_qr["startY"], expected_editor_y)
+
+        compiled_qr_parent = _find_parent(compiled, QR_ELEMENT_ID)
+        compiled_qr = _find(compiled, QR_ELEMENT_ID)
+        compiled_caption = _find(compiled, CAPTION_ELEMENT_ID)
+        self.assertEqual(compiled_qr_parent["id"], QR_ROW_ELEMENT_ID)
+        self.assertAlmostEqual(compiled_qr["startY"], 0.0)
+        self.assertAlmostEqual(
+            compiled_caption["startY"],
+            QR_SIZE_PX + QR_CAPTION_GAP_PX,
+        )
+        qr_row = _find(compiled, QR_ROW_ELEMENT_ID)
+        self.assertAlmostEqual(
+            qr_row["height"],
+            QR_SIZE_PX + QR_CAPTION_GAP_PX + CAPTION_HEIGHT_PX + FOOTER_CLEARANCE_PX,
+        )
+        body_children = compiled["body"][0]["childrens"]
+        self.assertEqual(
+            [child["id"] for child in body_children],
+            ["SummaryContainer", QR_ROW_ELEMENT_ID],
+        )
+
 
 def _find(node, element_id):
     if isinstance(node, dict):
@@ -46,5 +77,20 @@ def _find(node, element_id):
     elif isinstance(node, list):
         for value in node:
             if found := _find(value, element_id):
+                return found
+    return None
+
+
+def _find_parent(node, element_id):
+    if isinstance(node, dict):
+        children = node.get("childrens")
+        if isinstance(children, list) and any(child.get("id") == element_id for child in children):
+            return node
+        for value in node.values():
+            if found := _find_parent(value, element_id):
+                return found
+    elif isinstance(node, list):
+        for value in node:
+            if found := _find_parent(value, element_id):
                 return found
     return None
