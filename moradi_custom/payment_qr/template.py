@@ -9,7 +9,6 @@ QR_ELEMENT_ID = "MFEPCPaymentQR2026"
 CAPTION_ELEMENT_ID = "MFEPCPaymentQRCaption2026"
 CAPTION_TEXT_ELEMENT_ID = "MFEPCPaymentQRCaptionText2026"
 QR_SIZE_PX = 121.0  # 32.01 mm at the Print Designer 96 DPI canvas.
-QR_GAP_PX = 28.0
 
 
 def _find_by_id(node, element_id: str):
@@ -165,15 +164,18 @@ def patch_template_data(editor_body: dict, compiled_layout: dict) -> bool:
     if not isinstance(editor_children, list) or not isinstance(compiled_children, list):
         raise ValueError("Print Designer summary containers have an unexpected shape")
 
-    editor_x = float(editor_totals["startX"]) - QR_GAP_PX - QR_SIZE_PX
+    summary_width = float(compiled_parent.get("width") or 0)
+    if summary_width < QR_SIZE_PX:
+        raise ValueError("Print Designer summary container is too narrow for the EPC QR")
+
+    centered_x = (summary_width - QR_SIZE_PX) / 2
     editor_y = float(editor_totals["startY"])
-    compiled_x = float(compiled_totals["startX"]) - QR_GAP_PX - QR_SIZE_PX
     compiled_y = float(compiled_totals["startY"])
 
     changed = False
     for children, x, y in (
-        (editor_children, editor_x, editor_y),
-        (compiled_children, compiled_x, compiled_y),
+        (editor_children, centered_x, editor_y),
+        (compiled_children, centered_x, compiled_y),
     ):
         changed |= _upsert(children, _image_element(start_x=x, start_y=y))
         changed |= _upsert(children, _caption_element(start_x=x, start_y=y + QR_SIZE_PX + 3.0))

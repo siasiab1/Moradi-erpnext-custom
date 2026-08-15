@@ -20,6 +20,7 @@
           {
             "id": "SummaryContainer",
             "type": "rectangle",
+            "width": 1122.5,
             "childrens": [
               {
                 "id": "MFTotalsBlock2026",

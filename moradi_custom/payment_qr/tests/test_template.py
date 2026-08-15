@@ -7,6 +7,7 @@ from pathlib import Path
 from moradi_custom.payment_qr.template import (
     CAPTION_ELEMENT_ID,
     QR_ELEMENT_ID,
+    QR_SIZE_PX,
     patch_template_data,
 )
 
@@ -25,7 +26,11 @@ class TestTemplatePatch(unittest.TestCase):
         self.assertIn("Zahlen mit Code", serialized)
         for tree in (editor, compiled):
             self.assertNotIn('"style": "@{', json.dumps(tree))
+            qr = _find(tree, QR_ELEMENT_ID)
             caption = _find(tree, CAPTION_ELEMENT_ID)
+            expected_x = (1122.5 - QR_SIZE_PX) / 2
+            self.assertAlmostEqual(qr["startX"], expected_x)
+            self.assertAlmostEqual(caption["startX"], expected_x)
             self.assertEqual(caption["type"], "rectangle")
             self.assertEqual(caption["heightType"], "fixed")
             self.assertEqual(caption["childrens"][0]["startX"], 0.0)
