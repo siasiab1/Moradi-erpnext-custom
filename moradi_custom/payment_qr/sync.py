@@ -157,6 +157,13 @@ def safe_sync_sales_invoice(invoice: "Document", *, reload: bool = False) -> boo
             "EPC payment QR skipped for Sales Invoice %s: %s", invoice.name, exc
         )
     except Exception:
+        try:
+            current = frappe.get_doc("Sales Invoice", invoice.name) if reload else invoice
+            clear_payment_qr(current)
+        except Exception:
+            frappe.logger("moradi_custom.payment_qr").exception(
+                "Unable to clear failed EPC payment QR for Sales Invoice %s", invoice.name
+            )
         frappe.logger("moradi_custom.payment_qr").exception(
             "EPC payment QR generation failed for Sales Invoice %s", invoice.name
         )
