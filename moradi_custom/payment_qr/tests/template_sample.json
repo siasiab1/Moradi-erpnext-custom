@@ -1,0 +1,38 @@
+{
+  "editor": {
+    "type": "page",
+    "childrens": [
+      {
+        "id": "MFTotalsBlock2026",
+        "type": "text",
+        "startX": 854.5,
+        "startY": 380.8,
+        "width": 247.4,
+        "height": 162.5
+      }
+    ]
+  },
+  "compiled": {
+    "body": [
+      {
+        "type": "page",
+        "childrens": [
+          {
+            "id": "SummaryContainer",
+            "type": "rectangle",
+            "childrens": [
+              {
+                "id": "MFTotalsBlock2026",
+                "type": "text",
+                "startX": 854.5,
+                "startY": 4.7,
+                "width": 247.4,
+                "height": 162.5
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
