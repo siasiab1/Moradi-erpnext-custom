@@ -45,18 +45,22 @@ def ensure_custom_fields() -> None:
 
 def after_install() -> None:
     ensure_custom_fields()
+    from moradi_custom.invoice_precision_layout import ensure_invoice_precision_layout
     from moradi_custom.invoice_page_visibility import ensure_invoice_page_visibility
     from moradi_custom.payment_qr.template import ensure_print_designer_template
 
     ensure_print_designer_template()
     ensure_invoice_page_visibility()
+    ensure_invoice_precision_layout()
 
 
 def after_migrate() -> None:
     ensure_custom_fields()
+    from moradi_custom.invoice_precision_layout import ensure_invoice_precision_layout
     from moradi_custom.invoice_page_visibility import ensure_invoice_page_visibility
     from moradi_custom.payment_qr.template import ensure_print_designer_template
 
     ensure_print_designer_template()
     ensure_invoice_page_visibility()
+    ensure_invoice_precision_layout()
 
