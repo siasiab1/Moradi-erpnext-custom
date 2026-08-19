@@ -48,10 +48,12 @@ def after_install() -> None:
     from moradi_custom.invoice_precision_layout import ensure_invoice_precision_layout
     from moradi_custom.invoice_page_visibility import ensure_invoice_page_visibility
     from moradi_custom.payment_qr.template import ensure_print_designer_template
+    from moradi_custom.print_format_routing import ensure_invoice_pdf_generator
 
     ensure_print_designer_template()
     ensure_invoice_page_visibility()
     ensure_invoice_precision_layout()
+    ensure_invoice_pdf_generator()
 
 
 def after_migrate() -> None:
@@ -59,8 +61,10 @@ def after_migrate() -> None:
     from moradi_custom.invoice_precision_layout import ensure_invoice_precision_layout
     from moradi_custom.invoice_page_visibility import ensure_invoice_page_visibility
     from moradi_custom.payment_qr.template import ensure_print_designer_template
+    from moradi_custom.print_format_routing import ensure_invoice_pdf_generator
 
     ensure_print_designer_template()
     ensure_invoice_page_visibility()
     ensure_invoice_precision_layout()
+    ensure_invoice_pdf_generator()
 
