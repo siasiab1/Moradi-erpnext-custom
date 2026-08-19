@@ -10,8 +10,22 @@ required_apps = ["erpnext", "print_designer"]
 after_install = "moradi_custom.install.after_install"
 after_migrate = "moradi_custom.install.after_migrate"
 
+doctype_js = {
+    "Delivery Note": "public/js/direct_sale.js",
+    "Sales Order": "public/js/direct_sale.js",
+}
+
 doc_events = {
+    "Sales Order": {
+        "before_validate": "moradi_custom.direct_sale.sales_order.set_direct_sale_billing_complete",
+    },
+    "Delivery Note": {
+        "before_validate": "moradi_custom.direct_sale.delivery_note.sync_billing_mode",
+        "on_submit": "moradi_custom.direct_sale.accounting.create_direct_sale_journal_entry",
+        "before_cancel": "moradi_custom.direct_sale.accounting.cancel_direct_sale_journal_entry",
+    },
     "Sales Invoice": {
+        "before_validate": "moradi_custom.direct_sale.sales_invoice.validate_direct_sale_invoice_block",
         "on_update": "moradi_custom.payment_qr.events.sales_invoice_changed",
         "on_submit": "moradi_custom.payment_qr.events.sales_invoice_changed",
         "on_update_after_submit": "moradi_custom.payment_qr.events.sales_invoice_changed",
