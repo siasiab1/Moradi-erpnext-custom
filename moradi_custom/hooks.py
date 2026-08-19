@@ -47,6 +47,9 @@ doc_events = {
 }
 
 extend_doctype_class = {
+    "Email Queue": [
+        "moradi_custom.email_inline.email_queue.MoradiEmailQueueInlineLogoMixin"
+    ],
     "Payment Reconciliation": [
         "moradi_custom.payment_qr.extensions.PaymentReconciliationQRRefreshMixin"
     ]
