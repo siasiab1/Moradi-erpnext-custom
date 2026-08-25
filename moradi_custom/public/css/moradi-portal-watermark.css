@@ -1,0 +1,52 @@
+/*
+ * Customer-portal watermark.
+ *
+ * This stylesheet is injected only for customer portal route families by
+ * moradi_custom.login_branding.update_website_context. Keeping the selector on
+ * Frappe's website content wrapper provides another boundary from Desk, print,
+ * and PDF rendering.
+ */
+.page-content-wrapper {
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(480px, 68vh, 920px);
+}
+
+.page-content-wrapper::before {
+  content: "";
+  position: fixed;
+  z-index: 0;
+  inset: 112px 0 72px;
+  pointer-events: none;
+  background-image: url("/assets/moradi_custom/images/moradi-logo.jpg");
+  background-repeat: no-repeat;
+  background-position: calc(50% + 72px) 32%;
+  background-size: min(600px, 54vw) auto;
+  mix-blend-mode: multiply;
+  opacity: .052;
+}
+
+/* Keep every interactive or readable region above the decorative layer. */
+.page-content-wrapper > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 767px) {
+  .page-content-wrapper {
+    min-height: 440px;
+  }
+
+  .page-content-wrapper::before {
+    inset: 88px 0 48px;
+    background-position: center 24%;
+    background-size: min(430px, 84vw) auto;
+    opacity: .036;
+  }
+}
+
+@media print {
+  .page-content-wrapper::before {
+    content: none;
+  }
+}

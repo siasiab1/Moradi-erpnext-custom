@@ -7,6 +7,13 @@ app_license = "Proprietary"
 
 required_apps = ["erpnext", "print_designer"]
 
+# Serve the Moradi Food website landing page to guests at the site root.
+home_page = "index"
+
+# Apply isolated website branding to login and customer-portal routes; native
+# branding settings would also affect Desk, password reset, and outgoing email.
+update_website_context = "moradi_custom.login_branding.update_website_context"
+
 after_install = "moradi_custom.install.after_install"
 after_migrate = "moradi_custom.install.after_migrate"
 
