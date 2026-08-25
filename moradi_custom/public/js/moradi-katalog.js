@@ -1,0 +1,578 @@
+(() => {
+  "use strict";
+
+  const api = window.MoradiCatalogAPI;
+  if (!api) return;
+
+  const mode = document.body.dataset.userMode || "guest";
+  const sellerMode = mode === "seller";
+  const customerMode = mode === "customer";
+  const orderMode = sellerMode || customerMode;
+  const state = {
+    search: "",
+    item_group: "",
+    brand: "",
+    packaging: "",
+    availability: "",
+    sort: "name_asc",
+    page: 1,
+    page_size: 24,
+  };
+
+  const messages = {
+    de: {
+      skip_catalog: "Zum Katalog springen", home_aria: "Moradi Food Startseite",
+      main_navigation: "Hauptnavigation", catalog: "Katalog", about: "Über uns",
+      contact: "Kontakt", language: "Sprache", account: "Mein Konto", login: "Anmelden",
+      order_mode: "Bestellmodus", seller_mode: "Verkäufermodus", customer_order: "Kundenbestellung",
+      select_customer: "Kunde auswählen", customer_placeholder: "Kundenname oder Kundennummer",
+      customer_order_hint: "Artikel auswählen und als unverbindlichen Auftragsentwurf senden.",
+      cart: "Warenkorb", create_invoice: "Rechnung als Entwurf erstellen", submit_order: "Bestellung senden",
+      assortment: "Unser Sortiment", intro_text: "Ausgewählte Lebensmittel für Gastronomie, Handel und Großverbraucher.",
+      search_products: "Produkte suchen", search_placeholder: "Art.-Nr., Produkt, Marke oder Kategorie",
+      search: "Suchen", quick_categories: "Schnellauswahl Kategorien", show_filters: "Filter anzeigen",
+      product_filters: "Produktfilter", filters: "Filter", close_filters: "Filter schließen",
+      categories: "Kategorien", brand: "Marke", all_brands: "Alle Marken", packaging: "Verpackung",
+      all_packaging: "Alle Verpackungen", carton_available: "Karton verfügbar", single_unit: "Einzeleinheit",
+      availability: "Verfügbarkeit", all: "Alle", in_stock: "Auf Lager", out_of_stock: "Nicht verfügbar",
+      reset_filters: "Filter zurücksetzen", products: "Produkte", sort: "Sortieren",
+      sort_name_asc: "Produktname A–Z", sort_name_desc: "Produktname Z–A", article_number: "Art.-Nr.",
+      category: "Kategorie", loading: "Produkte werden geladen …", catalog_pages: "Katalogseiten",
+      imprint: "Impressum", close_cart: "Warenkorb schließen", empty_cart: "Der Warenkorb ist leer.",
+      subtotal: "Zwischensumme", invoice_calculation_note: "Steuern und Endsumme berechnet ERPNext im Rechnungsentwurf.",
+      customer_price_note: "Preis, Steuern und Lieferbedingungen werden serverseitig im Auftragsentwurf berechnet.",
+      stock_details: "Lagerdetails", uom: "Einheit", quantity: "Menge", add_to_cart: "Zum Warenkorb hinzufügen",
+      all_categories: "Alle Kategorien", previous: "Zurück", next: "Weiter", no_results: "Keine Produkte entsprechen Ihrer Auswahl.",
+      price_request: "Preis auf Anfrage", customer_price_policy: "Preis gemäß Auftragsbestätigung",
+      select_customer_price: "Kunde für Preis wählen", loading_price: "Preis wird geladen …",
+      no_valid_price: "Kein gültiger Preis", assortment_fallback: "Moradi Sortiment",
+      description_fallback: "Weitere Produktinformationen erhalten Sie auf Anfrage.", available: "Verfügbar",
+      choose_customer_first: "Bitte wählen Sie zuerst einen Kunden aus.", qty_positive: "Die Menge muss größer als null sein.",
+      no_customer: "Kein Kunde ausgewählt", customer_label: "Kunde", signed_customer: "Angemeldetes Kundenkonto",
+      remove: "Entfernen", creating_invoice: "Entwurf wird erstellt …", creating_order: "Bestellung wird erstellt …",
+      invoice_created: "Rechnungsentwurf {name} wurde erstellt.", order_created: "Auftragsentwurf {name} wurde sicher erstellt.",
+      open_invoice: "Rechnung öffnen", server_unreachable: "Der Server ist derzeit nicht erreichbar."
+    },
+    fa: {
+      skip_catalog: "رفتن به کاتالوگ", home_aria: "صفحه اصلی مرادی فود",
+      main_navigation: "ناوبری اصلی", catalog: "کاتالوگ", about: "درباره ما",
+      contact: "تماس", language: "زبان", account: "حساب من", login: "ورود",
+      order_mode: "حالت سفارش", seller_mode: "حالت فروشنده", customer_order: "سفارش مشتری",
+      select_customer: "انتخاب مشتری", customer_placeholder: "نام یا شماره مشتری",
+      customer_order_hint: "کالاها را انتخاب و درخواست را به‌صورت پیش‌نویس سفارش ثبت کنید.",
+      cart: "سبد سفارش", create_invoice: "ایجاد پیش‌نویس فاکتور", submit_order: "ارسال سفارش",
+      assortment: "محصولات ما", intro_text: "محصولات منتخب برای رستوران‌ها، خرده‌فروشی و مشتریان عمده.",
+      search_products: "جستجوی کالا", search_placeholder: "شماره کالا، محصول، برند یا دسته‌بندی",
+      search: "جستجو", quick_categories: "دسته‌بندی‌های سریع", show_filters: "نمایش فیلترها",
+      product_filters: "فیلتر محصولات", filters: "فیلترها", close_filters: "بستن فیلترها",
+      categories: "دسته‌بندی‌ها", brand: "برند", all_brands: "همه برندها", packaging: "بسته‌بندی",
+      all_packaging: "همه بسته‌بندی‌ها", carton_available: "کارتن موجود", single_unit: "واحد تکی",
+      availability: "موجودی", all: "همه", in_stock: "موجود", out_of_stock: "ناموجود",
+      reset_filters: "پاک‌کردن فیلترها", products: "محصول", sort: "مرتب‌سازی",
+      sort_name_asc: "نام محصول الف–ی", sort_name_desc: "نام محصول ی–الف", article_number: "شماره کالا",
+      category: "دسته‌بندی", loading: "در حال بارگذاری محصولات…", catalog_pages: "صفحه‌های کاتالوگ",
+      imprint: "اطلاعات حقوقی", close_cart: "بستن سبد", empty_cart: "سبد سفارش خالی است.",
+      subtotal: "جمع جزء", invoice_calculation_note: "مالیات و مبلغ نهایی را ERPNext در پیش‌نویس فاکتور محاسبه می‌کند.",
+      customer_price_note: "قیمت، مالیات و شرایط تحویل در پیش‌نویس سفارش و سمت سرور محاسبه می‌شوند.",
+      stock_details: "جزئیات انبار", uom: "واحد", quantity: "تعداد", add_to_cart: "افزودن به سبد",
+      all_categories: "همه دسته‌بندی‌ها", previous: "قبلی", next: "بعدی", no_results: "محصولی مطابق انتخاب شما یافت نشد.",
+      price_request: "قیمت با استعلام", customer_price_policy: "قیمت طبق تأیید سفارش",
+      select_customer_price: "برای قیمت، مشتری را انتخاب کنید", loading_price: "در حال دریافت قیمت…",
+      no_valid_price: "قیمت معتبر موجود نیست", assortment_fallback: "محصولات مرادی",
+      description_fallback: "برای اطلاعات بیشتر محصول با ما تماس بگیرید.", available: "قابل فروش",
+      choose_customer_first: "ابتدا مشتری را انتخاب کنید.", qty_positive: "تعداد باید بیشتر از صفر باشد.",
+      no_customer: "مشتری انتخاب نشده", customer_label: "مشتری", signed_customer: "حساب مشتری واردشده",
+      remove: "حذف", creating_invoice: "در حال ایجاد پیش‌نویس…", creating_order: "در حال ثبت سفارش…",
+      invoice_created: "پیش‌نویس فاکتور {name} ایجاد شد.", order_created: "پیش‌نویس سفارش {name} با موفقیت ایجاد شد.",
+      open_invoice: "بازکردن فاکتور", server_unreachable: "سرور در دسترس نیست."
+    }
+  };
+
+  let language = "de";
+  let items = [];
+  let catalogFilters = null;
+  let lastPayload = null;
+  let catalogRequest = null;
+  let catalogSequence = 0;
+  let priceRequest = null;
+  let customerRequest = null;
+  let customer = null;
+  let customerOptions = new Map();
+  let currency = "EUR";
+  let creating = false;
+  let documentToken = null;
+  const cart = new Map();
+
+  const grid = document.querySelector("[data-product-grid]");
+  const status = document.querySelector("[data-status]");
+  const count = document.querySelector("[data-result-count]");
+  const pagination = document.querySelector("[data-pagination]");
+  const overlay = document.querySelector("[data-overlay]");
+  const filters = document.querySelector("#mk-filters");
+  const cartDrawer = document.querySelector("#mk-cart-drawer");
+  const searchInput = document.querySelector("#mk-search-input");
+
+  const t = (key, values = {}) => {
+    let value = messages[language][key] || messages.de[key] || key;
+    for (const [name, replacement] of Object.entries(values)) value = value.replace(`{${name}}`, replacement);
+    return value;
+  };
+  const localized = (german, persian) => language === "fa" && String(persian || "").trim() ? persian : german;
+  const debounce = (fn, delay = 250) => {
+    let timer;
+    return (...args) => { clearTimeout(timer); timer = setTimeout(() => fn(...args), delay); };
+  };
+  const formatMoney = (value) => new Intl.NumberFormat(language === "fa" ? "fa-IR" : "de-AT", { style: "currency", currency: currency || "EUR" }).format(value);
+  const formatQty = (value) => new Intl.NumberFormat(language === "fa" ? "fa-IR" : "de-AT", { maximumFractionDigits: 3 }).format(Number(value || 0));
+
+  function translateTree(root = document) {
+    root.querySelectorAll("[data-i18n]").forEach((node) => { node.textContent = t(node.dataset.i18n); });
+    root.querySelectorAll("[data-i18n-placeholder]").forEach((node) => { node.placeholder = t(node.dataset.i18nPlaceholder); });
+    root.querySelectorAll("[data-i18n-aria-label]").forEach((node) => { node.setAttribute("aria-label", t(node.dataset.i18nAriaLabel)); });
+  }
+
+  function applyLanguage() {
+    document.documentElement.lang = language === "fa" ? "fa" : "de";
+    document.documentElement.dir = language === "fa" ? "rtl" : "ltr";
+    document.body.classList.toggle("mk-lang-fa", language === "fa");
+    document.querySelectorAll("[data-language]").forEach((button) => {
+      const active = button.dataset.language === language;
+      button.setAttribute("aria-pressed", String(active));
+    });
+    translateTree();
+    if (catalogFilters) renderFilters(catalogFilters);
+    if (items.length) renderProducts();
+    if (lastPayload) renderPagination(lastPayload);
+    if (orderMode) renderCart();
+    syncUrl();
+  }
+
+  function setStatus(message, type = "") {
+    delete status.dataset.i18n;
+    status.textContent = message || "";
+    status.dataset.type = type;
+    status.hidden = !message;
+  }
+
+  function setStatusKey(key, type = "") {
+    status.dataset.i18n = key;
+    status.textContent = t(key);
+    status.dataset.type = type;
+    status.hidden = false;
+  }
+
+  function showOverlay(show) {
+    overlay.hidden = !show;
+    document.body.classList.toggle("mk-no-scroll", show);
+  }
+
+  function closePanels() {
+    filters?.classList.remove("is-open");
+    if (cartDrawer) {
+      cartDrawer.classList.remove("is-open");
+      cartDrawer.setAttribute("aria-hidden", "true");
+    }
+    showOverlay(false);
+  }
+
+  function openFilters() { filters.classList.add("is-open"); showOverlay(true); }
+  function openCart() {
+    if (!cartDrawer) return;
+    cartDrawer.classList.add("is-open");
+    cartDrawer.setAttribute("aria-hidden", "false");
+    showOverlay(true);
+    cartDrawer.querySelector("[data-cart-close]")?.focus();
+  }
+
+  function catalogParams() { return Object.fromEntries(Object.entries(state).filter(([, value]) => value !== "")); }
+
+  function syncUrl() {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(state)) {
+      if (value && !(["page", "page_size"].includes(key) && Number(value) === (key === "page" ? 1 : 24))) params.set(key, value);
+    }
+    if (language === "fa") params.set("lang", "fa");
+    history.replaceState(null, "", `${location.pathname}${params.size ? `?${params}` : ""}`);
+  }
+
+  function loadUrlState() {
+    const params = new URLSearchParams(location.search);
+    language = params.get("lang") === "fa" ? "fa" : "de";
+    for (const key of Object.keys(state)) {
+      if (params.has(key)) state[key] = ["page", "page_size"].includes(key) ? Math.max(1, Number(params.get(key))) : params.get(key);
+    }
+    searchInput.value = state.search;
+    document.querySelector("[data-sort]").value = state.sort;
+    document.querySelector('[data-filter="packaging"]').value = state.packaging;
+    document.querySelector('[data-filter="availability"]').value = state.availability;
+  }
+
+  function appendCategoryButton(container, node, depth) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.group = node.name;
+    button.style.setProperty("--depth", depth);
+    button.classList.toggle("is-active", state.item_group === node.name);
+    const label = document.createElement("span");
+    label.textContent = localized(node.label_de || node.name, node.label_fa);
+    const itemCount = document.createElement("span");
+    itemCount.className = "mk-category-count";
+    itemCount.textContent = String(node.count ?? 0);
+    button.append(label, itemCount);
+    button.addEventListener("click", () => {
+      state.item_group = state.item_group === node.name ? "" : node.name;
+      state.page = 1;
+      loadCatalog();
+      if (window.innerWidth <= 900) closePanels();
+    });
+    container.append(button);
+  }
+
+  function renderGroupNodes(nodes, container, depth = 0) {
+    for (const node of nodes) {
+      appendCategoryButton(container, node, depth);
+      renderGroupNodes(node.children || [], container, depth + 1);
+    }
+  }
+
+  function renderFilters(filterData) {
+    const tree = document.querySelector("[data-category-tree]");
+    tree.replaceChildren();
+    const all = document.createElement("button");
+    all.type = "button";
+    all.classList.toggle("is-active", !state.item_group);
+    const allLabel = document.createElement("span");
+    allLabel.textContent = t("all_categories");
+    const allCount = document.createElement("span");
+    allCount.className = "mk-category-count";
+    allCount.textContent = String((filterData.item_groups || []).reduce((sum, node) => sum + Number(node.count || 0), 0));
+    all.append(allLabel, allCount);
+    all.addEventListener("click", () => { state.item_group = ""; state.page = 1; loadCatalog(); });
+    tree.append(all);
+    renderGroupNodes(filterData.item_groups || [], tree);
+
+    const quick = document.querySelector("[data-quick-nav]");
+    quick.replaceChildren();
+    for (const node of (filterData.item_groups || []).slice(0, 7)) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = localized(node.label_de || node.name, node.label_fa);
+      button.classList.toggle("is-active", state.item_group === node.name);
+      button.addEventListener("click", () => { state.item_group = node.name; state.page = 1; loadCatalog(); });
+      quick.append(button);
+    }
+
+    const brand = document.querySelector("#mk-brand");
+    const previous = state.brand;
+    brand.replaceChildren(new Option(t("all_brands"), ""));
+    for (const entry of filterData.brands || []) {
+      const value = typeof entry === "string" ? entry : entry.name;
+      const label = typeof entry === "string" ? entry : localized(entry.label_de || entry.name, entry.label_fa);
+      brand.add(new Option(label, value));
+    }
+    brand.value = previous;
+    document.querySelector("[data-brand-block]").hidden = !(filterData.brands || []).length;
+  }
+
+  function renderPagination(payload) {
+    pagination.replaceChildren();
+    if (payload.page_count <= 1) return;
+    const make = (label, page, disabled = false, current = false) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = label;
+      button.disabled = disabled;
+      if (current) button.setAttribute("aria-current", "page");
+      button.addEventListener("click", () => {
+        state.page = page;
+        loadCatalog().then(() => grid.scrollIntoView({ behavior: "smooth", block: "start" }));
+      });
+      return button;
+    };
+    pagination.append(make(t("previous"), payload.page - 1, payload.page === 1));
+    const first = Math.max(1, payload.page - 2);
+    const last = Math.min(payload.page_count, first + 4);
+    for (let page = first; page <= last; page += 1) pagination.append(make(String(page), page, false, page === payload.page));
+    pagination.append(make(t("next"), payload.page + 1, payload.page === payload.page_count));
+  }
+
+  function uomKey(itemCode, uom) { return `${itemCode}\u0000${uom}`; }
+
+  function renderProducts() {
+    grid.replaceChildren();
+    const template = document.querySelector("#mk-product-template");
+    for (const item of items) {
+      const fragment = template.content.cloneNode(true);
+      translateTree(fragment);
+      const card = fragment.querySelector(".mk-card");
+      card.dataset.itemCode = item.item_code;
+      const itemName = localized(item.item_name, item.item_name_fa);
+      const image = card.querySelector("img");
+      const placeholder = card.querySelector(".mk-placeholder");
+      if (item.image) {
+        image.src = item.image;
+        image.alt = itemName;
+        placeholder.hidden = true;
+        image.addEventListener("error", () => { image.hidden = true; placeholder.hidden = false; }, { once: true });
+      } else image.hidden = true;
+
+      const badge = card.querySelector(".mk-badge");
+      badge.textContent = t(item.availability === "in_stock" ? "in_stock" : "out_of_stock");
+      badge.classList.toggle("is-stocked", item.availability === "in_stock");
+      card.querySelector(".mk-card__brand").textContent = localized(item.brand, item.brand_name_fa) || t("assortment_fallback");
+      card.querySelector("h2").textContent = itemName;
+      card.querySelector(".mk-card__code").textContent = `${t("article_number")}: ${item.item_code}`;
+      card.querySelector(".mk-card__category").textContent = localized(item.item_group, item.item_group_name_fa);
+      card.querySelector(".mk-card__description").textContent = item.description || t("description_fallback");
+      card.querySelector(".mk-card__packaging").textContent = item.packaging;
+      const price = card.querySelector(".mk-card__price");
+      price.textContent = sellerMode ? (customer ? t("loading_price") : t("select_customer_price")) : customerMode ? t("customer_price_policy") : t("price_request");
+
+      if (orderMode) {
+        const controls = card.querySelector(".mk-card__order");
+        controls.hidden = false;
+        const uom = card.querySelector("[data-card-uom]");
+        for (const option of item.uoms || []) {
+          const factor = Number(option.conversion_factor || 1);
+          const label = factor > 1 ? `${option.uom} (${formatQty(factor)} ${item.stock_uom})` : option.uom;
+          uom.add(new Option(label, option.uom));
+        }
+        if (sellerMode) uom.addEventListener("change", () => priceCard(card, item));
+        card.querySelector("[data-card-qty]").setAttribute("aria-label", `${t("quantity")} ${itemName}`);
+        card.querySelector("[data-add-cart]").addEventListener("click", () => addToCart(card, item));
+
+        if (sellerMode) {
+          const exact = document.createElement("span");
+          exact.className = "mk-exact-stock";
+          exact.textContent = `${t("available")}: ${formatQty(item.available_stock)} ${item.stock_uom}`;
+          card.querySelector(".mk-card__meta").prepend(exact);
+          const details = card.querySelector(".mk-stock-details");
+          details.hidden = false;
+          for (const row of item.warehouses || []) {
+            const line = document.createElement("p");
+            line.textContent = `${row.warehouse}: ${formatQty(row.available)} ${row.uom}`;
+            details.querySelector("div").append(line);
+          }
+        }
+      }
+      grid.append(fragment);
+    }
+  }
+
+  async function loadCatalog() {
+    const sequence = ++catalogSequence;
+    catalogRequest?.abort();
+    catalogRequest = new AbortController();
+    grid.setAttribute("aria-busy", "true");
+    setStatusKey("loading");
+    syncUrl();
+    try {
+      const payload = await (sellerMode ? api.salesCatalog : api.publicCatalog)(catalogParams(), catalogRequest.signal);
+      if (sequence !== catalogSequence) return;
+      items = payload.items || [];
+      catalogFilters = payload.filters || {};
+      lastPayload = payload;
+      state.page = payload.page;
+      count.textContent = payload.total;
+      renderFilters(catalogFilters);
+      renderProducts();
+      renderPagination(payload);
+      if (items.length) setStatus(""); else setStatusKey("no_results", "empty");
+      if (sellerMode && customer && items.length) loadVisiblePrices();
+    } catch (error) {
+      if (error.name !== "AbortError") setStatus(error.message, "error");
+    } finally {
+      if (sequence === catalogSequence) grid.setAttribute("aria-busy", "false");
+    }
+  }
+
+  function applyPrices(payload) {
+    currency = payload.currency || currency;
+    for (const row of payload.items || []) {
+      const card = [...grid.querySelectorAll(".mk-card")].find((node) => node.dataset.itemCode === row.item_code && node.querySelector("[data-card-uom]")?.value === row.uom);
+      if (card) card.querySelector(".mk-card__price").textContent = `${formatMoney(row.rate)} / ${row.uom}`;
+      const cartRow = cart.get(uomKey(row.item_code, row.uom));
+      if (cartRow) Object.assign(cartRow, { rate: row.rate, amount: row.amount });
+    }
+  }
+
+  async function loadVisiblePrices() {
+    if (!sellerMode || !customer || !items.length) return;
+    priceRequest?.abort();
+    priceRequest = new AbortController();
+    const selections = items.map((item) => ({ item_code: item.item_code, uom: item.stock_uom, qty: 1 }));
+    try { applyPrices(await api.prices(customer.name, selections, priceRequest.signal)); }
+    catch (error) { if (error.name !== "AbortError") setStatus(error.message, "error"); }
+  }
+
+  async function priceCard(card, item) {
+    const price = card.querySelector(".mk-card__price");
+    if (!customer) { price.textContent = t("select_customer_price"); return; }
+    price.textContent = t("loading_price");
+    try {
+      applyPrices(await api.prices(customer.name, [{ item_code: item.item_code, uom: card.querySelector("[data-card-uom]").value, qty: 1 }]));
+    } catch (error) { price.textContent = t("no_valid_price"); setStatus(error.message, "error"); }
+  }
+
+  function addToCart(card, item) {
+    if (sellerMode && !customer) {
+      setStatus(t("choose_customer_first"), "error");
+      document.querySelector("#mk-customer-search")?.focus();
+      return;
+    }
+    const uom = card.querySelector("[data-card-uom]").value;
+    const qty = Number(card.querySelector("[data-card-qty]").value);
+    if (!Number.isFinite(qty) || qty <= 0) { setStatus(t("qty_positive"), "error"); return; }
+    const key = uomKey(item.item_code, uom);
+    const existing = cart.get(key);
+    cart.set(key, {
+      item_code: item.item_code, item_name: item.item_name, item_name_fa: item.item_name_fa,
+      uom, qty: (existing?.qty || 0) + qty, rate: existing?.rate, amount: existing?.amount,
+    });
+    documentToken = null;
+    renderCart();
+    if (sellerMode) refreshCartPrices();
+    openCart();
+  }
+
+  function cartSelections() { return [...cart.values()].map(({ item_code, uom, qty }) => ({ item_code, uom, qty })); }
+
+  function updateCreateButtons() {
+    const enabled = cart.size && (!sellerMode || customer);
+    document.querySelectorAll("[data-create-document]").forEach((button) => {
+      button.disabled = creating || !enabled;
+      button.textContent = creating ? t(sellerMode ? "creating_invoice" : "creating_order") : t(sellerMode ? "create_invoice" : "submit_order");
+    });
+  }
+
+  function renderCart() {
+    if (!orderMode) return;
+    document.querySelectorAll("[data-cart-count]").forEach((node) => { node.textContent = cart.size; });
+    document.querySelector("[data-cart-customer]").textContent = sellerMode ? (customer ? `${t("customer_label")}: ${customer.customer_name}` : t("no_customer")) : t("signed_customer");
+    const list = document.querySelector("[data-cart-items]");
+    list.replaceChildren();
+    for (const [key, row] of cart) {
+      const article = document.createElement("article");
+      article.className = "mk-cart-row";
+      const heading = document.createElement("h3");
+      heading.textContent = localized(row.item_name, row.item_name_fa);
+      const code = document.createElement("p");
+      code.textContent = `${t("article_number")}: ${row.item_code} · ${row.uom}`;
+      const controls = document.createElement("div");
+      const input = document.createElement("input");
+      input.type = "number"; input.min = "0.01"; input.step = "any"; input.value = row.qty;
+      input.setAttribute("aria-label", `${t("quantity")} ${heading.textContent}`);
+      input.addEventListener("change", () => {
+        const qty = Number(input.value);
+        if (qty > 0 && Number.isFinite(qty)) { row.qty = qty; documentToken = null; if (sellerMode) refreshCartPrices(); }
+        else input.value = row.qty;
+      });
+      controls.append(input);
+      if (sellerMode) {
+        const total = document.createElement("strong");
+        total.textContent = row.amount === undefined ? "—" : formatMoney(row.amount);
+        controls.append(total);
+      }
+      const remove = document.createElement("button");
+      remove.type = "button"; remove.textContent = t("remove");
+      remove.addEventListener("click", () => { cart.delete(key); documentToken = null; renderCart(); if (sellerMode) refreshCartPrices(); });
+      controls.append(remove);
+      article.append(heading, code, controls);
+      list.append(article);
+    }
+    document.querySelector("[data-cart-empty]").hidden = Boolean(cart.size);
+    updateCreateButtons();
+  }
+
+  async function refreshCartPrices() {
+    const subtotal = document.querySelector("[data-cart-subtotal]");
+    if (!sellerMode || !customer || !cart.size) { if (subtotal) subtotal.textContent = "—"; renderCart(); return; }
+    try {
+      const payload = await api.prices(customer.name, cartSelections());
+      applyPrices(payload);
+      subtotal.textContent = formatMoney(payload.subtotal);
+      renderCart();
+    } catch (error) { setStatus(error.message, "error"); subtotal.textContent = "—"; }
+  }
+
+  function selectCustomer(option) {
+    customer = option;
+    documentToken = null;
+    document.querySelector("[data-order-result]").hidden = true;
+    renderCart(); loadVisiblePrices(); refreshCartPrices();
+  }
+
+  async function searchCustomers(value) {
+    customerRequest?.abort();
+    customerRequest = new AbortController();
+    try {
+      const rows = await api.customers(value, customerRequest.signal);
+      const list = document.querySelector("#mk-customer-options");
+      list.replaceChildren(); customerOptions = new Map();
+      for (const row of rows || []) {
+        const label = row.customer_name === row.name ? row.name : `${row.customer_name} — ${row.name}`;
+        customerOptions.set(label, row); customerOptions.set(row.name, row);
+        const option = document.createElement("option"); option.value = label; list.append(option);
+      }
+    } catch (error) { if (error.name !== "AbortError") setStatus(error.message, "error"); }
+  }
+
+  async function createDocument() {
+    if (creating) return;
+    if (sellerMode && !customer) { setStatus(t("choose_customer_first"), "error"); return; }
+    if (!cart.size) { setStatus(t("empty_cart"), "error"); return; }
+    creating = true;
+    documentToken ||= crypto.randomUUID?.() || `${Date.now()}_${Math.random().toString(36).slice(2)}_catalog`;
+    updateCreateButtons();
+    try {
+      const result = sellerMode ? await api.createInvoice(customer.name, cartSelections(), documentToken) : await api.createOrder(cartSelections(), documentToken);
+      const box = document.querySelector("[data-order-result]");
+      box.replaceChildren();
+      const message = document.createElement("p");
+      message.textContent = t(sellerMode ? "invoice_created" : "order_created", { name: result.name });
+      box.append(message);
+      if (sellerMode) {
+        const link = document.createElement("a"); link.href = result.route; link.textContent = t("open_invoice"); box.append(link);
+      }
+      box.hidden = false;
+      cart.clear(); documentToken = null; renderCart();
+      setStatus(message.textContent, "success"); openCart();
+    } catch (error) { setStatus(error.message, "error"); }
+    finally { creating = false; updateCreateButtons(); }
+  }
+
+  document.querySelector("[data-search-form]").addEventListener("submit", (event) => { event.preventDefault(); state.search = searchInput.value.trim(); state.page = 1; loadCatalog(); });
+  searchInput.addEventListener("input", debounce(() => { state.search = searchInput.value.trim(); state.page = 1; loadCatalog(); }, 400));
+  document.querySelectorAll("[data-filter]").forEach((control) => control.addEventListener("change", () => { state[control.dataset.filter] = control.value; state.page = 1; loadCatalog(); }));
+  document.querySelector("[data-sort]").addEventListener("change", (event) => { state.sort = event.target.value; state.page = 1; loadCatalog(); });
+  document.querySelector("[data-reset-filters]").addEventListener("click", () => {
+    Object.assign(state, { search: "", item_group: "", brand: "", packaging: "", availability: "", page: 1 });
+    searchInput.value = ""; document.querySelectorAll("[data-filter]").forEach((control) => { control.value = ""; }); loadCatalog();
+  });
+  document.querySelector("[data-filter-open]").addEventListener("click", openFilters);
+  document.querySelector("[data-filter-close]").addEventListener("click", closePanels);
+  overlay.addEventListener("click", closePanels);
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") closePanels(); });
+  document.querySelectorAll("[data-language]").forEach((button) => button.addEventListener("click", () => { language = button.dataset.language === "fa" ? "fa" : "de"; applyLanguage(); }));
+
+  if (orderMode) {
+    document.querySelectorAll("[data-cart-open]").forEach((button) => button.addEventListener("click", openCart));
+    document.querySelector("[data-cart-close]").addEventListener("click", closePanels);
+    document.querySelectorAll("[data-create-document]").forEach((button) => button.addEventListener("click", createDocument));
+    if (sellerMode) {
+      const customerInput = document.querySelector("#mk-customer-search");
+      customerInput.addEventListener("focus", () => searchCustomers(customerInput.value));
+      customerInput.addEventListener("input", debounce(() => {
+        const option = customerOptions.get(customerInput.value);
+        if (option) selectCustomer(option);
+        else { customer = null; renderCart(); searchCustomers(customerInput.value); }
+      }, 180));
+      customerInput.addEventListener("change", () => { const option = customerOptions.get(customerInput.value); if (option) selectCustomer(option); });
+    }
+  }
+
+  loadUrlState();
+  applyLanguage();
+  if (orderMode) renderCart();
+  loadCatalog();
+})();
