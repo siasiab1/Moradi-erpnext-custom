@@ -17,6 +17,11 @@ update_website_context = "moradi_custom.login_branding.update_website_context"
 after_install = "moradi_custom.install.after_install"
 after_migrate = "moradi_custom.install.after_migrate"
 
+# Use a zero-inset managed header/footer only for MF Dunning Portrait. The
+# implementation delegates to Frappe's default renderer for all other formats.
+pdf_header_html = "moradi_custom.dunning_print_format.render_pdf_header_html"
+pdf_footer_html = "moradi_custom.dunning_print_format.render_pdf_header_html"
+
 doctype_js = {
     "Delivery Note": "public/js/direct_sale.js",
     "Sales Order": "public/js/direct_sale.js",
