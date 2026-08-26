@@ -7,7 +7,11 @@ import uuid
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from moradi_custom.catalog.api import get_public_catalog, get_sales_catalog
+from moradi_custom.catalog.api import (
+    get_public_catalog,
+    get_sales_catalog,
+    search_customers,
+)
 from moradi_custom.catalog.data import PUBLIC_ITEM_FIELDS
 from moradi_custom.catalog.permissions import is_salesperson
 from moradi_custom.catalog.sales_invoice import build_sales_invoice, create_draft
@@ -123,6 +127,107 @@ class TestCatalogIntegration(IntegrationTestCase):
         self.assertGreaterEqual(selected_node["count"], 1)
         filtered = get_public_catalog(item_group=selected_group, page_size=48)
         self.assertIn(self.item_code, {item["item_code"] for item in filtered["items"]})
+
+    def test_live_search_schema_fields_are_verified(self):
+        customer_number = frappe.get_meta("Customer").get_field("custom_customer_number")
+        item_fa = frappe.get_meta("Item").get_field("custom_item_name_fa")
+        group_fa = frappe.get_meta("Item Group").get_field("custom_item_group_name_fa")
+        self.assertEqual((customer_number.label, customer_number.fieldtype), ("Customer Number", "Data"))
+        self.assertEqual(item_fa.fieldtype, "Data")
+        self.assertEqual(group_fa.fieldtype, "Data")
+
+    def test_customer_search_name_number_partial_and_empty_matrix(self):
+        frappe.set_user("Administrator")
+        customer = frappe.get_doc("Customer", self.customer)
+        marker = f"QA-{uuid.uuid4().hex[:8]}-10002"
+        frappe.db.set_value("Customer", customer.name, "custom_customer_number", marker)
+        cases = {
+            "exact_name": customer.customer_name,
+            "partial_name": customer.customer_name[: max(2, len(customer.customer_name) // 2)],
+            "exact_number": marker,
+            "partial_number": marker[-5:],
+        }
+        for label, term in cases.items():
+            with self.subTest(label=label):
+                rows = search_customers(term)
+                selected = next(row for row in rows if row["name"] == customer.name)
+                self.assertEqual(set(selected), {"name", "customer_name", "customer_number"})
+                self.assertEqual(selected["customer_number"], marker)
+        self.assertEqual(search_customers(f"missing-{uuid.uuid4().hex}"), [])
+
+    def test_customer_search_permission_failures_raise_not_empty(self):
+        denied_users = ["Guest", self._make_portal_customer_user(), self._make_user("System User")]
+        for user in denied_users:
+            with self.subTest(user=user):
+                frappe.set_user(user)
+                with self.assertRaises(frappe.PermissionError):
+                    search_customers("test")
+        frappe.set_user("Administrator")
+        self.assertIsInstance(search_customers("test"), list)
+
+    def test_item_search_code_name_persian_case_whitespace_and_disabled_matrix(self):
+        item = frappe.get_doc("Item", self.item_code)
+        persian_name = f"محصول آزمایشی {uuid.uuid4().hex[:5]}"
+        unicode_name = f"Äpfel Öl groß {uuid.uuid4().hex[:5]}"
+        frappe.db.set_value(
+            "Item",
+            self.item_code,
+            {"item_name": unicode_name, "custom_item_name_fa": persian_name},
+        )
+        cases = {
+            "exact_code": self.item_code,
+            "partial_code": self.item_code[: max(1, len(self.item_code) - 1)],
+            "exact_name": unicode_name,
+            "partial_name": "Äpfel Öl",
+            "persian_name": persian_name,
+            "case": "äPFEL öL",
+            "whitespace": f"  {self.item_code}  ",
+        }
+        for label, term in cases.items():
+            with self.subTest(label=label):
+                payload = get_public_catalog(search=term, page_size=24)
+                self.assertIn(self.item_code, {row["item_code"] for row in payload["items"]})
+        disabled = frappe.db.get_value("Item", {"disabled": 1}, "item_code")
+        if disabled:
+            self.assertNotIn(
+                disabled,
+                {row["item_code"] for row in get_public_catalog(search=disabled, page_size=24)["items"]},
+            )
+
+    def test_item_search_composes_with_category_pagination_and_public_privacy(self):
+        group = frappe.db.get_value("Item", self.item_code, "item_group")
+        payload = get_public_catalog(
+            search=self.item_code,
+            item_group=group,
+            page=1,
+            page_size=1,
+            sort="code",
+        )
+        self.assertEqual(payload["page"], 1)
+        self.assertEqual(payload["page_size"], 1)
+        self.assertIn(self.item_code, {row["item_code"] for row in payload["items"]})
+        assert_public = json.dumps(payload, sort_keys=True)
+        for forbidden in ("actual_qty", "available_stock", "warehouses", '"rate"', '"price"'):
+            self.assertNotIn(forbidden, assert_public)
+
+    def test_category_tree_parent_fields_and_three_levels_are_exact(self):
+        payload = get_public_catalog(page_size=24)
+        nodes = self._flatten_groups(payload["filters"]["item_groups"])
+        by_name = {node["name"]: node for node in nodes}
+        expected = frappe.get_all(
+            "Item Group",
+            filters={"name": ["!=", "All Item Groups"]},
+            fields=["name", "parent_item_group"],
+            limit_page_length=0,
+        )
+        for row in expected:
+            parent = None if row.parent_item_group == "All Item Groups" else row.parent_item_group
+            self.assertEqual(by_name[row.name]["parent"], parent)
+
+        def depth(children, level=1):
+            return max([level, *[depth(node.get("children") or [], level + 1) for node in children]])
+
+        self.assertGreaterEqual(depth(payload["filters"]["item_groups"]), 3)
 
     def test_guest_and_website_user_cannot_access_internal_inventory(self):
         for user in ("Guest", self._make_user("Website User")):

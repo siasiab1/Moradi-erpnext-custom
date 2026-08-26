@@ -50,7 +50,10 @@
       throw new Error("Die Serverantwort konnte nicht verarbeitet werden.");
     }
     if (!response.ok || payload.exc_type) {
-      throw new Error(serverMessage(payload, "Die Anfrage konnte nicht ausgeführt werden."));
+      const error = new Error(serverMessage(payload, "Die Anfrage konnte nicht ausgeführt werden."));
+      error.status = response.status;
+      error.excType = payload.exc_type || "";
+      throw error;
     }
     return payload.message;
   }

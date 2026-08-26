@@ -48,6 +48,10 @@
       no_valid_price: "Kein gültiger Preis", assortment_fallback: "Moradi Sortiment",
       description_fallback: "Weitere Produktinformationen erhalten Sie auf Anfrage.", available: "Verfügbar",
       choose_customer_first: "Bitte wählen Sie zuerst einen Kunden aus.", qty_positive: "Die Menge muss größer als null sein.",
+      qty_whole: "Für diese Einheit ist nur eine ganze Menge erlaubt.", qty_decrease: "Menge verringern", qty_increase: "Menge erhöhen",
+      customer_loading: "Kunden werden gesucht …", no_customer_found: "Kein Kunde gefunden.",
+      customer_search_failed: "Die Kundensuche konnte nicht ausgeführt werden.", all_in_group: "Alle",
+      product_search_failed: "Die Suche konnte nicht ausgeführt werden.", no_permission: "Sie haben keine Berechtigung.",
       no_customer: "Kein Kunde ausgewählt", customer_label: "Kunde", signed_customer: "Angemeldetes Kundenkonto",
       remove: "Entfernen", creating_invoice: "Entwurf wird erstellt …", creating_order: "Bestellung wird erstellt …",
       invoice_created: "Rechnungsentwurf {name} wurde erstellt.", order_created: "Auftragsentwurf {name} wurde sicher erstellt.",
@@ -81,6 +85,10 @@
       no_valid_price: "قیمت معتبر موجود نیست", assortment_fallback: "محصولات مرادی",
       description_fallback: "برای اطلاعات بیشتر محصول با ما تماس بگیرید.", available: "قابل فروش",
       choose_customer_first: "ابتدا مشتری را انتخاب کنید.", qty_positive: "تعداد باید بیشتر از صفر باشد.",
+      qty_whole: "برای این واحد فقط مقدار صحیح مجاز است.", qty_decrease: "کاهش تعداد", qty_increase: "افزایش تعداد",
+      customer_loading: "در حال جستجوی مشتری…", no_customer_found: "مشتری پیدا نشد.",
+      customer_search_failed: "جستجوی مشتری انجام نشد.", all_in_group: "همه",
+      product_search_failed: "جستجو انجام نشد.", no_permission: "شما مجوز دسترسی ندارید.",
       no_customer: "مشتری انتخاب نشده", customer_label: "مشتری", signed_customer: "حساب مشتری واردشده",
       remove: "حذف", creating_invoice: "در حال ایجاد پیش‌نویس…", creating_order: "در حال ثبت سفارش…",
       invoice_created: "پیش‌نویس فاکتور {name} ایجاد شد.", order_created: "پیش‌نویس سفارش {name} با موفقیت ایجاد شد.",
@@ -97,11 +105,13 @@
   let priceRequest = null;
   let customerRequest = null;
   let customer = null;
-  let customerOptions = new Map();
+  let customerOptions = [];
   let currency = "EUR";
   let creating = false;
   let documentToken = null;
   const cart = new Map();
+  const expandedGroups = new Set();
+  let customerActiveIndex = -1;
 
   const grid = document.querySelector("[data-product-grid]");
   const status = document.querySelector("[data-status]");
@@ -207,31 +217,81 @@
     document.querySelector('[data-filter="availability"]').value = state.availability;
   }
 
-  function appendCategoryButton(container, node, depth) {
+  function selectCategory(name) {
+    state.item_group = state.item_group === name ? "" : name;
+    state.page = 1;
+    loadCatalog();
+    if (window.innerWidth <= 900) closePanels();
+  }
+
+  function categoryContainsSelection(node) {
+    return node.name === state.item_group || (node.children || []).some(categoryContainsSelection);
+  }
+
+  function appendCategoryButton(container, node, { depth, subtree = false } = {}) {
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.group = node.name;
     button.style.setProperty("--depth", depth);
     button.classList.toggle("is-active", state.item_group === node.name);
     const label = document.createElement("span");
-    label.textContent = localized(node.label_de || node.name, node.label_fa);
+    label.textContent = subtree ? `${t("all_in_group")} · ${localized(node.label_de || node.name, node.label_fa)}` : localized(node.label_de || node.name, node.label_fa);
     const itemCount = document.createElement("span");
     itemCount.className = "mk-category-count";
     itemCount.textContent = String(node.count ?? 0);
     button.append(label, itemCount);
-    button.addEventListener("click", () => {
-      state.item_group = state.item_group === node.name ? "" : node.name;
-      state.page = 1;
-      loadCatalog();
-      if (window.innerWidth <= 900) closePanels();
-    });
+    button.addEventListener("click", () => selectCategory(node.name));
     container.append(button);
   }
 
-  function renderGroupNodes(nodes, container, depth = 0) {
+  function renderGroupNodes(nodes, container, depth = 1) {
     for (const node of nodes) {
-      appendCategoryButton(container, node, depth);
-      renderGroupNodes(node.children || [], container, depth + 1);
+      const item = document.createElement("div");
+      item.className = "mk-category-node";
+      item.setAttribute("role", "treeitem");
+      item.setAttribute("aria-level", String(depth));
+      const children = node.children || [];
+      if (!children.length) {
+        appendCategoryButton(item, node, { depth: depth - 1 });
+        container.append(item);
+        continue;
+      }
+
+      if (categoryContainsSelection(node)) expandedGroups.add(node.name);
+      const expanded = expandedGroups.has(node.name);
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "mk-category-toggle";
+      toggle.style.setProperty("--depth", depth - 1);
+      toggle.setAttribute("aria-expanded", String(expanded));
+      const caret = document.createElement("span");
+      caret.className = "mk-category-caret";
+      caret.setAttribute("aria-hidden", "true");
+      const label = document.createElement("span");
+      label.textContent = localized(node.label_de || node.name, node.label_fa);
+      const itemCount = document.createElement("span");
+      itemCount.className = "mk-category-count";
+      itemCount.textContent = String(node.count ?? 0);
+      toggle.append(caret, label, itemCount);
+
+      const childGroup = document.createElement("div");
+      childGroup.className = "mk-category-children";
+      childGroup.setAttribute("role", "group");
+      childGroup.hidden = !expanded;
+      appendCategoryButton(childGroup, node, { depth, subtree: true });
+      renderGroupNodes(children, childGroup, depth + 1);
+      const setExpanded = (value) => {
+        if (value) expandedGroups.add(node.name); else expandedGroups.delete(node.name);
+        toggle.setAttribute("aria-expanded", String(value));
+        childGroup.hidden = !value;
+      };
+      toggle.addEventListener("click", () => setExpanded(toggle.getAttribute("aria-expanded") !== "true"));
+      toggle.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowRight") { event.preventDefault(); setExpanded(true); }
+        if (event.key === "ArrowLeft") { event.preventDefault(); setExpanded(false); }
+      });
+      item.append(toggle, childGroup);
+      container.append(item);
     }
   }
 
@@ -249,7 +309,10 @@
     all.append(allLabel, allCount);
     all.addEventListener("click", () => { state.item_group = ""; state.page = 1; loadCatalog(); });
     tree.append(all);
-    renderGroupNodes(filterData.item_groups || [], tree);
+    const roots = document.createElement("div");
+    roots.setAttribute("role", "group");
+    tree.append(roots);
+    renderGroupNodes(filterData.item_groups || [], roots);
 
     const quick = document.querySelector("[data-quick-nav]");
     quick.replaceChildren();
@@ -335,10 +398,31 @@
         for (const option of item.uoms || []) {
           const factor = Number(option.conversion_factor || 1);
           const label = factor > 1 ? `${option.uom} (${formatQty(factor)} ${item.stock_uom})` : option.uom;
-          uom.add(new Option(label, option.uom));
+          const entry = new Option(label, option.uom);
+          entry.dataset.wholeNumber = String(Boolean(option.whole_number));
+          uom.add(entry);
         }
-        if (sellerMode) uom.addEventListener("change", () => priceCard(card, item));
-        card.querySelector("[data-card-qty]").setAttribute("aria-label", `${t("quantity")} ${itemName}`);
+        const qtyInput = card.querySelector("[data-card-qty]");
+        const configureQuantity = () => {
+          const wholeNumber = uom.selectedOptions[0]?.dataset.wholeNumber === "true";
+          qtyInput.step = wholeNumber ? "1" : "0.01";
+          qtyInput.min = wholeNumber ? "1" : "0.01";
+          if (wholeNumber && !Number.isInteger(Number(qtyInput.value))) qtyInput.value = "1";
+        };
+        uom.addEventListener("change", () => { configureQuantity(); if (sellerMode) priceCard(card, item); });
+        qtyInput.setAttribute("aria-label", `${t("quantity")} ${itemName}`);
+        card.querySelector("[data-qty-minus]").setAttribute("aria-label", `${t("qty_decrease")} ${itemName}`);
+        card.querySelector("[data-qty-plus]").setAttribute("aria-label", `${t("qty_increase")} ${itemName}`);
+        const stepQuantity = (direction) => {
+          const step = Number(qtyInput.step || 1);
+          const minimum = Number(qtyInput.min || step);
+          const current = Number(qtyInput.value);
+          const next = Math.max(minimum, (Number.isFinite(current) ? current : minimum) + direction * step);
+          qtyInput.value = String(Number(next.toFixed(3)));
+        };
+        card.querySelector("[data-qty-minus]").addEventListener("click", () => stepQuantity(-1));
+        card.querySelector("[data-qty-plus]").addEventListener("click", () => stepQuantity(1));
+        configureQuantity();
         card.querySelector("[data-add-cart]").addEventListener("click", () => addToCart(card, item));
 
         if (sellerMode) {
@@ -380,7 +464,7 @@
       if (items.length) setStatus(""); else setStatusKey("no_results", "empty");
       if (sellerMode && customer && items.length) loadVisiblePrices();
     } catch (error) {
-      if (error.name !== "AbortError") setStatus(error.message, "error");
+      if (error.name !== "AbortError") setStatus(error.status === 403 ? t("no_permission") : t("product_search_failed"), "error");
     } finally {
       if (sequence === catalogSequence) grid.setAttribute("aria-busy", "false");
     }
@@ -421,8 +505,10 @@
       return;
     }
     const uom = card.querySelector("[data-card-uom]").value;
+    const uomOption = card.querySelector("[data-card-uom]").selectedOptions[0];
     const qty = Number(card.querySelector("[data-card-qty]").value);
     if (!Number.isFinite(qty) || qty <= 0) { setStatus(t("qty_positive"), "error"); return; }
+    if (uomOption?.dataset.wholeNumber === "true" && !Number.isInteger(qty)) { setStatus(t("qty_whole"), "error"); return; }
     const key = uomKey(item.item_code, uom);
     const existing = cart.get(key);
     cart.set(key, {
@@ -498,23 +584,79 @@
   function selectCustomer(option) {
     customer = option;
     documentToken = null;
+    const input = document.querySelector("#mk-customer-search");
+    if (input) input.value = customerLabel(option);
+    closeCustomerOptions();
     document.querySelector("[data-order-result]").hidden = true;
     renderCart(); loadVisiblePrices(); refreshCartPrices();
+  }
+
+  function customerLabel(row) {
+    const parts = [row.customer_name || row.name];
+    if (row.customer_number) parts.push(row.customer_number);
+    if (row.name && row.name !== row.customer_name) parts.push(row.name);
+    return parts.join(" — ");
+  }
+
+  function closeCustomerOptions() {
+    const input = document.querySelector("#mk-customer-search");
+    const list = document.querySelector("#mk-customer-options");
+    if (!input || !list) return;
+    list.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    customerActiveIndex = -1;
+  }
+
+  function activateCustomerOption(index) {
+    const list = document.querySelector("#mk-customer-options");
+    const options = [...list.querySelectorAll('[role="option"]')];
+    if (!options.length) return;
+    customerActiveIndex = (index + options.length) % options.length;
+    options.forEach((option, optionIndex) => option.setAttribute("aria-selected", String(optionIndex === customerActiveIndex)));
+    const active = options[customerActiveIndex];
+    document.querySelector("#mk-customer-search").setAttribute("aria-activedescendant", active.id);
+    active.scrollIntoView({ block: "nearest" });
+  }
+
+  function renderCustomerOptions(rows) {
+    const input = document.querySelector("#mk-customer-search");
+    const list = document.querySelector("#mk-customer-options");
+    list.replaceChildren();
+    customerOptions = rows || [];
+    customerActiveIndex = -1;
+    for (const [index, row] of customerOptions.entries()) {
+      const option = document.createElement("li");
+      option.id = `mk-customer-option-${index}`;
+      option.setAttribute("role", "option");
+      option.setAttribute("aria-selected", "false");
+      option.textContent = customerLabel(row);
+      option.addEventListener("pointerdown", (event) => event.preventDefault());
+      option.addEventListener("click", () => selectCustomer(row));
+      list.append(option);
+    }
+    list.hidden = !customerOptions.length;
+    input.setAttribute("aria-expanded", String(Boolean(customerOptions.length)));
   }
 
   async function searchCustomers(value) {
     customerRequest?.abort();
     customerRequest = new AbortController();
+    const searchState = document.querySelector("[data-customer-search-state]");
+    searchState.hidden = false;
+    searchState.textContent = t("customer_loading");
     try {
-      const rows = await api.customers(value, customerRequest.signal);
-      const list = document.querySelector("#mk-customer-options");
-      list.replaceChildren(); customerOptions = new Map();
-      for (const row of rows || []) {
-        const label = row.customer_name === row.name ? row.name : `${row.customer_name} — ${row.name}`;
-        customerOptions.set(label, row); customerOptions.set(row.name, row);
-        const option = document.createElement("option"); option.value = label; list.append(option);
+      const rows = await api.customers(value.normalize("NFC").trim(), customerRequest.signal);
+      renderCustomerOptions(rows);
+      searchState.textContent = rows?.length ? "" : t("no_customer_found");
+      searchState.hidden = Boolean(rows?.length);
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        renderCustomerOptions([]);
+        searchState.textContent = error.status === 403 ? t("no_permission") : t("customer_search_failed");
+        searchState.hidden = false;
       }
-    } catch (error) { if (error.name !== "AbortError") setStatus(error.message, "error"); }
+    }
   }
 
   async function createDocument() {
@@ -541,8 +683,8 @@
     finally { creating = false; updateCreateButtons(); }
   }
 
-  document.querySelector("[data-search-form]").addEventListener("submit", (event) => { event.preventDefault(); state.search = searchInput.value.trim(); state.page = 1; loadCatalog(); });
-  searchInput.addEventListener("input", debounce(() => { state.search = searchInput.value.trim(); state.page = 1; loadCatalog(); }, 400));
+  document.querySelector("[data-search-form]").addEventListener("submit", (event) => { event.preventDefault(); state.search = searchInput.value.normalize("NFC").trim(); state.page = 1; loadCatalog(); });
+  searchInput.addEventListener("input", debounce(() => { state.search = searchInput.value.normalize("NFC").trim(); state.page = 1; loadCatalog(); }, 350));
   document.querySelectorAll("[data-filter]").forEach((control) => control.addEventListener("change", () => { state[control.dataset.filter] = control.value; state.page = 1; loadCatalog(); }));
   document.querySelector("[data-sort]").addEventListener("change", (event) => { state.sort = event.target.value; state.page = 1; loadCatalog(); });
   document.querySelector("[data-reset-filters]").addEventListener("click", () => {
@@ -552,7 +694,7 @@
   document.querySelector("[data-filter-open]").addEventListener("click", openFilters);
   document.querySelector("[data-filter-close]").addEventListener("click", closePanels);
   overlay.addEventListener("click", closePanels);
-  document.addEventListener("keydown", (event) => { if (event.key === "Escape") closePanels(); });
+  document.addEventListener("keydown", (event) => { if (event.key === "Escape") { closePanels(); closeCustomerOptions(); } });
   document.querySelectorAll("[data-language]").forEach((button) => button.addEventListener("click", () => { language = button.dataset.language === "fa" ? "fa" : "de"; applyLanguage(); }));
 
   if (orderMode) {
@@ -563,11 +705,17 @@
       const customerInput = document.querySelector("#mk-customer-search");
       customerInput.addEventListener("focus", () => searchCustomers(customerInput.value));
       customerInput.addEventListener("input", debounce(() => {
-        const option = customerOptions.get(customerInput.value);
-        if (option) selectCustomer(option);
-        else { customer = null; renderCart(); searchCustomers(customerInput.value); }
-      }, 180));
-      customerInput.addEventListener("change", () => { const option = customerOptions.get(customerInput.value); if (option) selectCustomer(option); });
+        customer = null;
+        renderCart();
+        searchCustomers(customerInput.value);
+      }, 300));
+      customerInput.addEventListener("keydown", (event) => {
+        if (event.key === "ArrowDown") { event.preventDefault(); activateCustomerOption(customerActiveIndex + 1); }
+        if (event.key === "ArrowUp") { event.preventDefault(); activateCustomerOption(customerActiveIndex - 1); }
+        if (event.key === "Enter" && customerActiveIndex >= 0) { event.preventDefault(); selectCustomer(customerOptions[customerActiveIndex]); }
+        if (event.key === "Escape") { event.preventDefault(); closeCustomerOptions(); }
+      });
+      customerInput.addEventListener("blur", () => setTimeout(closeCustomerOptions, 150));
     }
   }
 

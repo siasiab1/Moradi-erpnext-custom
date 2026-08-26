@@ -31,6 +31,29 @@ def require_salesperson() -> str:
     return frappe.session.user
 
 
+def require_customer_search_access() -> str:
+    """Authorize the narrow Seller-only Customer picker capability."""
+    user = frappe.session.user
+    user_type = (
+        frappe.db.get_value("User", user, "user_type", cache=True)
+        if user and user != "Guest"
+        else None
+    )
+    allowed = all(
+        (
+            user_type == "System User",
+            frappe.has_permission("Sales Invoice", ptype="create", user=user),
+            frappe.has_permission("Customer", ptype="read", user=user),
+        )
+    )
+    if not allowed:
+        frappe.throw(
+            _("Sie haben keine Berechtigung, Kunden für den Verkauf zu suchen."),
+            frappe.PermissionError,
+        )
+    return user
+
+
 def require_customer_read(customer: str):
     if not customer:
         frappe.throw(_("Bitte wählen Sie zuerst einen Kunden aus."), frappe.ValidationError)

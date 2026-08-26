@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import unicodedata
 from collections import defaultdict
 from typing import Any
 
@@ -69,6 +70,7 @@ def _category_names(item_group: str | None) -> list[str] | None:
 def _candidate_rows(
     *, search: str, item_group: str | None, brand: str | None, sort: str
 ) -> list[dict[str, Any]]:
+    search = unicodedata.normalize("NFC", search or "").strip()
     filters = _base_item_filters()
     if brand:
         filters["brand"] = brand
@@ -188,8 +190,12 @@ def _public_item_dto(
     image: str | None,
     item_group_name_fa: str | None = None,
     brand_name_fa: str | None = None,
+    whole_number_uoms: set[str] | None = None,
 ) -> dict[str, Any]:
     uoms = _ensure_stock_uom(conversions, item.stock_uom)
+    whole_number_uoms = whole_number_uoms or set()
+    for row in uoms:
+        row["whole_number"] = row["uom"] in whole_number_uoms
     dto = {
         "item_code": item.item_code,
         "item_name": item.item_name,
@@ -252,6 +258,7 @@ def _build_category_tree(
                 "name": group.name,
                 "label_de": group.name,
                 "label_fa": getattr(group, PERSIAN_ITEM_GROUP_FIELD, None) or None,
+                "parent": parent,
                 "count": counts[group.name],
                 "is_group": cint(group.is_group),
                 "children": [],
@@ -319,7 +326,7 @@ def get_catalog_page(
     page_size: Any = DEFAULT_PAGE_SIZE,
     internal: bool = False,
 ) -> dict[str, Any]:
-    search = (search or "").strip()[:120]
+    search = unicodedata.normalize("NFC", (search or "").strip())[:120]
     page = _positive_int(page, 1)
     page_size = _positive_int(page_size, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE)
     warehouse = get_public_warehouse()
@@ -364,6 +371,21 @@ def get_catalog_page(
     by_code = {row.item_code: row for row in item_rows}
     item_rows = [by_code[code] for code in page_codes if code in by_code]
     conversions = _uoms(page_codes)
+    all_uom_names = {
+        row["uom"]
+        for item_conversions in conversions.values()
+        for row in item_conversions
+        if row.get("uom")
+    }
+    all_uom_names.update(row.stock_uom for row in item_rows if row.stock_uom)
+    whole_number_uoms = set(
+        frappe.get_all(
+            "UOM",
+            filters={"name": ["in", sorted(all_uom_names)], "must_be_whole_number": 1},
+            pluck="name",
+            limit_page_length=0,
+        )
+    ) if all_uom_names else set()
     stock = all_stock or _stock(page_codes, warehouse)
     images = _public_images(item_rows)
     item_group_names = sorted({row.item_group for row in item_rows if row.item_group})
@@ -396,6 +418,7 @@ def get_catalog_page(
             image=images[item.item_code],
             item_group_name_fa=group_names_fa.get(item.item_group),
             brand_name_fa=brand_names_fa.get(item.brand),
+            whole_number_uoms=whole_number_uoms,
         )
         if internal:
             public.update(

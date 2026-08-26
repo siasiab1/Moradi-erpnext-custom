@@ -33,6 +33,39 @@ class TestCatalogUISanity(unittest.TestCase):
         self.assertIn('data-user-mode="{{ user_mode }}"', self.html)
         self.assertIn("const orderMode = sellerMode || customerMode", self.javascript)
 
+    def test_category_tree_is_collapsible_recursive_and_keyboard_accessible(self):
+        self.assertIn('role="tree"', self.html)
+        self.assertIn('toggle.setAttribute("aria-expanded"', self.javascript)
+        self.assertIn('childGroup.hidden = !expanded', self.javascript)
+        self.assertIn('renderGroupNodes(children, childGroup, depth + 1)', self.javascript)
+        self.assertIn('event.key === "ArrowRight"', self.javascript)
+        self.assertIn('event.key === "ArrowLeft"', self.javascript)
+
+    def test_customer_picker_is_a_debounced_accessible_combobox(self):
+        self.assertIn('role="combobox"', self.html)
+        self.assertIn('role="listbox"', self.html)
+        self.assertNotIn("<datalist", self.html)
+        self.assertIn('}, 300));', self.javascript)
+        self.assertIn('event.key === "ArrowDown"', self.javascript)
+        self.assertIn('event.key === "Enter"', self.javascript)
+
+    def test_order_cards_have_stepper_and_whole_number_rules(self):
+        self.assertIn("data-qty-minus", self.html)
+        self.assertIn("data-qty-plus", self.html)
+        self.assertIn('dataset.wholeNumber', self.javascript)
+        self.assertIn('!Number.isInteger(qty)', self.javascript)
+
+    def test_self_hosted_variable_fonts_and_licenses_exist(self):
+        inter = ROOT / "moradi_custom" / "public" / "fonts" / "inter"
+        vazirmatn = ROOT / "moradi_custom" / "public" / "fonts" / "vazirmatn"
+        self.assertGreater((inter / "InterVariable.woff2").stat().st_size, 100_000)
+        self.assertGreater((vazirmatn / "Vazirmatn-Variable.woff2").stat().st_size, 50_000)
+        self.assertIn("SIL OPEN FONT LICENSE", (inter / "OFL-1.1.txt").read_text(encoding="utf-8"))
+        self.assertIn("SIL OPEN FONT LICENSE", (vazirmatn / "OFL-1.1.txt").read_text(encoding="utf-8"))
+        self.assertIn('font-family: "InterVariable"', self.css)
+        self.assertIn('font-family: "Vazirmatn"', self.css)
+        self.assertIn("font-display: swap", self.css)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -7,7 +7,9 @@
   <meta name="theme-color" content="#0d432f">
   <meta name="x-frappe-csrf-token" content="{{ csrf_token }}">
   <title>Produktkatalog | Moradi Food</title>
-  <link rel="stylesheet" href="/assets/moradi_custom/css/moradi-katalog.css?v=2.0.0">
+  <link rel="preload" href="/assets/moradi_custom/fonts/inter/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/moradi_custom/fonts/vazirmatn/Vazirmatn-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/moradi_custom/css/moradi-katalog.css?v=2.1.0">
 </head>
 <body data-user-mode="{{ user_mode }}" data-seller-mode="{{ '1' if seller_mode else '0' }}" data-customer-mode="{{ '1' if customer_mode else '0' }}">
   <a class="mk-skip-link" href="#catalog-results" data-i18n="skip_catalog">Zum Katalog springen</a>
@@ -40,8 +42,11 @@
       {% if seller_mode %}
       <div class="mk-customer-field">
         <label for="mk-customer-search" data-i18n="select_customer">Kunde auswählen</label>
-        <input id="mk-customer-search" type="search" list="mk-customer-options" autocomplete="off" placeholder="Kundenname oder Kundennummer" data-i18n-placeholder="customer_placeholder">
-        <datalist id="mk-customer-options"></datalist>
+        <div class="mk-customer-combobox">
+          <input id="mk-customer-search" type="search" role="combobox" aria-autocomplete="list" aria-controls="mk-customer-options" aria-expanded="false" autocomplete="off" placeholder="Kundenname oder Kundennummer" data-i18n-placeholder="customer_placeholder">
+          <div class="mk-customer-search-state" data-customer-search-state role="status" aria-live="polite" hidden></div>
+          <ul id="mk-customer-options" class="mk-customer-options" role="listbox" hidden></ul>
+        </div>
       </div>
       {% else %}<p class="mk-orderbar__hint" data-i18n="customer_order_hint">Artikel auswählen und als unverbindlichen Auftragsentwurf senden.</p>{% endif %}
       <button class="mk-cart-button" type="button" data-cart-open aria-controls="mk-cart-drawer"><span data-i18n="cart">Warenkorb</span> <b data-cart-count>0</b></button>
@@ -71,7 +76,7 @@
       <button class="mk-filter-toggle" type="button" data-filter-open aria-controls="mk-filters" data-i18n="show_filters">Filter anzeigen</button>
       <aside class="mk-filters" id="mk-filters" aria-label="Produktfilter" data-i18n-aria-label="product_filters">
         <div class="mk-filters__mobile-head"><strong data-i18n="filters">Filter</strong><button type="button" data-filter-close aria-label="Filter schließen" data-i18n-aria-label="close_filters">×</button></div>
-        <section class="mk-filter-block"><h2 data-i18n="categories">Kategorien</h2><div class="mk-category-tree" data-category-tree></div></section>
+        <section class="mk-filter-block"><h2 data-i18n="categories">Kategorien</h2><div class="mk-category-tree" data-category-tree role="tree"></div></section>
         <section class="mk-filter-block" data-brand-block><label for="mk-brand"><strong data-i18n="brand">Marke</strong></label><select id="mk-brand" data-filter="brand"><option value="" data-i18n="all_brands">Alle Marken</option></select></section>
         <section class="mk-filter-block">
           <label for="mk-packaging"><strong data-i18n="packaging">Verpackung</strong></label>
@@ -121,12 +126,12 @@
         <p class="mk-card__brand"></p><h2></h2><p class="mk-card__code" dir="ltr"></p><p class="mk-card__category"></p><p class="mk-card__description"></p>
         <div class="mk-card__meta"><span class="mk-card__packaging"></span><span class="mk-card__price"></span></div>
         <details class="mk-stock-details" hidden><summary data-i18n="stock_details">Lagerdetails</summary><div></div></details>
-        <div class="mk-card__order" hidden><label><span data-i18n="uom">Einheit</span><select data-card-uom></select></label><label><span data-i18n="quantity">Menge</span><input data-card-qty type="number" min="0.01" step="any" value="1" inputmode="decimal"></label><button type="button" data-add-cart data-i18n="add_to_cart">Zum Warenkorb hinzufügen</button></div>
+        <div class="mk-card__order" hidden><label><span data-i18n="uom">Einheit</span><select data-card-uom></select></label><label><span data-i18n="quantity">Menge</span><span class="mk-qty-stepper"><button type="button" data-qty-minus aria-label="Menge verringern">−</button><input data-card-qty type="number" min="0.01" step="0.01" value="1" inputmode="decimal"><button type="button" data-qty-plus aria-label="Menge erhöhen">+</button></span></label><button type="button" data-add-cart data-i18n="add_to_cart">Zum Warenkorb hinzufügen</button></div>
       </div>
     </article>
   </template>
 
-  <script src="/assets/moradi_custom/js/moradi-katalog-api.js?v=2.0.0" defer></script>
-  <script src="/assets/moradi_custom/js/moradi-katalog.js?v=2.0.0" defer></script>
+  <script src="/assets/moradi_custom/js/moradi-katalog-api.js?v=2.1.0" defer></script>
+  <script src="/assets/moradi_custom/js/moradi-katalog.js?v=2.1.0" defer></script>
 </body>
 </html>

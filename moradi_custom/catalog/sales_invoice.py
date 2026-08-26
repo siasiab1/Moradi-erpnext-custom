@@ -116,6 +116,22 @@ def _validate_items(
                 frappe.ValidationError,
             )
 
+    selected_uoms = sorted({row["uom"] for row in selections})
+    whole_number_uoms = set(
+        frappe.get_all(
+            "UOM",
+            filters={"name": ["in", selected_uoms], "must_be_whole_number": 1},
+            pluck="name",
+            limit_page_length=0,
+        )
+    )
+    for row in selections:
+        if row["uom"] in whole_number_uoms and not float(row["qty"]).is_integer():
+            frappe.throw(
+                _("Die Einheit {0} erlaubt nur ganze Mengen.").format(row["uom"]),
+                frappe.ValidationError,
+            )
+
 
 def build_sales_invoice(customer: str, items: Any):
     require_salesperson()
