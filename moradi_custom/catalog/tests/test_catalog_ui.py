@@ -40,36 +40,6 @@ class TestCatalogUISanity(unittest.TestCase):
         self.assertIn('renderGroupNodes(children, childGroup, depth + 1)', self.javascript)
         self.assertIn('event.key === "ArrowRight"', self.javascript)
         self.assertIn('event.key === "ArrowLeft"', self.javascript)
-        self.assertIn("for (const node of (filterData.item_groups || []))", self.javascript)
-        self.assertNotIn("filterData.item_groups || []).slice", self.javascript)
-
-    def test_packaging_filter_is_populated_from_erpnext_uom_data(self):
-        self.assertNotIn('value="carton"', self.html)
-        self.assertNotIn('value="single"', self.html)
-        self.assertIn('renderChoiceOptions("packaging", filterData.packaging || []', self.javascript)
-        self.assertIn('else if (key === "packaging") label.textContent = entry.uom', self.javascript)
-
-    def test_mockup_layout_is_preserved_without_limiting_dynamic_categories(self):
-        for marker in (
-            'class="mk-category-strip"',
-            'class="mk-filter-options"',
-            'class="mk-card__facts"',
-            'data-card-details',
-            'data-i18n="sort_by"',
-        ):
-            with self.subTest(marker=marker):
-                self.assertIn(marker, self.html)
-        self.assertIn("grid-template-columns: minmax(112px, 44%)", self.css)
-        self.assertIn("object-fit: contain", self.css)
-        self.assertIn("for (const node of (filterData.item_groups || []))", self.javascript)
-        self.assertNotIn("quickCategories", self.javascript)
-        self.assertNotIn(".slice(0, 5)", self.javascript)
-        self.assertNotIn(".slice(0, 7)", self.javascript)
-
-    def test_unknown_category_icons_use_generic_presentation_only(self):
-        self.assertIn('let type = "generic"', self.javascript)
-        self.assertIn('generic:', self.javascript)
-        self.assertNotIn("selected.length === 5", self.javascript)
 
     def test_customer_picker_is_a_debounced_accessible_combobox(self):
         self.assertIn('role="combobox"', self.html)
@@ -78,6 +48,38 @@ class TestCatalogUISanity(unittest.TestCase):
         self.assertIn('}, 300));', self.javascript)
         self.assertIn('event.key === "ArrowDown"', self.javascript)
         self.assertIn('event.key === "Enter"', self.javascript)
+
+    def test_final_layout_has_one_header_search_and_no_hero(self):
+        self.assertEqual(self.html.count("data-search-form"), 1)
+        self.assertLess(self.html.index("data-search-form"), self.html.index("</header>"))
+        self.assertNotIn('class="mk-intro"', self.html)
+        self.assertNotIn("Moradi Food · Österreich", self.html)
+        self.assertNotIn("Unser Sortiment", self.html)
+        self.assertNotIn("Ausgewählte Lebensmittel für Gastronomie, Handel und Großverbraucher.", self.html)
+
+    def test_all_root_categories_render_in_wrapping_grid_without_scroll(self):
+        self.assertIn("return [...(nodes || [])];", self.javascript)
+        self.assertNotIn("selected.slice(0, 5)", self.javascript)
+        self.assertIn("grid-template-columns: repeat(6, minmax(0, 1fr))", self.css)
+        self.assertNotIn("overflow-x: auto", self.css)
+        self.assertNotIn("overflow-x: scroll", self.css)
+
+    def test_sidebar_tree_has_no_dedicated_scroll_and_packaging_filter_is_removed(self):
+        self.assertNotIn(".mk-category-tree { max-height", self.css)
+        self.assertIn("data-brand-block", self.html)
+        self.assertNotIn('document.querySelector("[data-brand-block]").hidden', self.javascript)
+        self.assertIn('t("all_brands")', self.javascript)
+        self.assertNotIn('data-filter-options="packaging"', self.html)
+        self.assertNotIn('renderChoiceOptions("packaging"', self.javascript)
+        self.assertNotIn('packaging: ""', self.javascript)
+        self.assertIn('class="mk-card__packaging"', self.html)
+
+    def test_footer_has_light_service_band_and_green_legal_band(self):
+        self.assertIn('class="mk-footer__upper"', self.html)
+        self.assertIn('class="mk-footer__lower"', self.html)
+        self.assertIn('href="/agb"', self.html)
+        self.assertIn('href="/privacy"', self.html)
+        self.assertIn('href="/impressum"', self.html)
 
     def test_order_cards_have_stepper_and_whole_number_rules(self):
         self.assertIn("data-qty-minus", self.html)
