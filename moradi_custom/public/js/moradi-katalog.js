@@ -33,9 +33,10 @@
       search: "Suchen", quick_categories: "Schnellauswahl Kategorien", show_filters: "Filter anzeigen",
       product_filters: "Produktfilter", filters: "Filter", close_filters: "Filter schließen",
       categories: "Kategorien", brand: "Marke", all_brands: "Alle Marken", packaging: "Verpackung",
-      all_packaging: "Alle Verpackungen", carton_available: "Karton verfügbar", single_unit: "Einzeleinheit",
+      all_packaging: "Alle Verpackungen",
       availability: "Verfügbarkeit", all: "Alle", in_stock: "Auf Lager", out_of_stock: "Nicht verfügbar",
-      reset_filters: "Filter zurücksetzen", products: "Produkte", sort: "Sortieren",
+      reset_filters: "Filter zurücksetzen", products: "Produkte", product_catalog: "Produktkatalog",
+      results: "Ergebnisse", sort: "Sortieren", sort_by: "Sortieren nach:", details: "Details",
       sort_name_asc: "Produktname A–Z", sort_name_desc: "Produktname Z–A", article_number: "Art.-Nr.",
       category: "Kategorie", loading: "Produkte werden geladen …", catalog_pages: "Katalogseiten",
       imprint: "Impressum", close_cart: "Warenkorb schließen", empty_cart: "Der Warenkorb ist leer.",
@@ -70,9 +71,10 @@
       search: "جستجو", quick_categories: "دسته‌بندی‌های سریع", show_filters: "نمایش فیلترها",
       product_filters: "فیلتر محصولات", filters: "فیلترها", close_filters: "بستن فیلترها",
       categories: "دسته‌بندی‌ها", brand: "برند", all_brands: "همه برندها", packaging: "بسته‌بندی",
-      all_packaging: "همه بسته‌بندی‌ها", carton_available: "کارتن موجود", single_unit: "واحد تکی",
+      all_packaging: "همه بسته‌بندی‌ها",
       availability: "موجودی", all: "همه", in_stock: "موجود", out_of_stock: "ناموجود",
-      reset_filters: "پاک‌کردن فیلترها", products: "محصول", sort: "مرتب‌سازی",
+      reset_filters: "پاک‌کردن فیلترها", products: "محصول", product_catalog: "کاتالوگ محصولات",
+      results: "نتیجه", sort: "مرتب‌سازی", sort_by: "مرتب‌سازی بر اساس:", details: "جزئیات",
       sort_name_asc: "نام محصول الف–ی", sort_name_desc: "نام محصول ی–الف", article_number: "شماره کالا",
       category: "دسته‌بندی", loading: "در حال بارگذاری محصولات…", catalog_pages: "صفحه‌های کاتالوگ",
       imprint: "اطلاعات حقوقی", close_cart: "بستن سبد", empty_cart: "سبد سفارش خالی است.",
@@ -213,8 +215,6 @@
     }
     searchInput.value = state.search;
     document.querySelector("[data-sort]").value = state.sort;
-    document.querySelector('[data-filter="packaging"]').value = state.packaging;
-    document.querySelector('[data-filter="availability"]').value = state.availability;
   }
 
   function selectCategory(name) {
@@ -234,14 +234,75 @@
     button.dataset.group = node.name;
     button.style.setProperty("--depth", depth);
     button.classList.toggle("is-active", state.item_group === node.name);
+    const marker = document.createElement("span");
+    marker.className = "mk-filter-mark";
+    marker.setAttribute("aria-hidden", "true");
     const label = document.createElement("span");
     label.textContent = subtree ? `${t("all_in_group")} · ${localized(node.label_de || node.name, node.label_fa)}` : localized(node.label_de || node.name, node.label_fa);
     const itemCount = document.createElement("span");
     itemCount.className = "mk-category-count";
     itemCount.textContent = String(node.count ?? 0);
-    button.append(label, itemCount);
+    button.append(marker, label, itemCount);
     button.addEventListener("click", () => selectCategory(node.name));
     container.append(button);
+  }
+
+  function categoryIcon(name) {
+    const key = String(name || "").toLocaleLowerCase("de");
+    let type = "generic";
+    if (/getränk|saft|wasser|drink/.test(key)) type = "bottle";
+    else if (/konserv|marmel|dose|sauce|tomat/.test(key)) type = "jar";
+    else if (/reis|getreide|mehl/.test(key)) type = "bowl";
+    else if (/gewürz|kräuter|kraut|tee/.test(key)) type = "herb";
+    else if (/hülsen|bohn|erbse|linse/.test(key)) type = "bean";
+    const paths = {
+      generic: '<path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9ZM4 7.5l8 4.5 8-4.5M12 12v9"/>',
+      bottle: '<path d="M9 3h6M10 3v4l-2 3v10h8V10l-2-3V3M9 13h6"/>',
+      jar: '<path d="M7 5h10M8 5v3l-2 3v9h12v-9l-2-3V5M7 12h10M9 16h6"/>',
+      bowl: '<path d="M4 11h16c-.5 5-3.5 8-8 8s-7.5-3-8-8ZM7 8c1-2 3-3 5-3s4 1 5 3M12 5V2"/>',
+      herb: '<path d="M12 21V8M12 11C7 11 5 8 5 4c4 0 7 2 7 7Zm0 5c5 0 7-3 7-7-4 0-7 2-7 7Z"/>',
+      bean: '<path d="M7 5c5-3 11 1 10 6-.6 4-5 7-9 6-5-1-5-9-1-12Zm1 1c1 4 4 7 8 8"/>',
+    };
+    const icon = document.createElement("span");
+    icon.className = "mk-category-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.innerHTML = `<svg viewBox="0 0 24 24">${paths[type]}</svg>`;
+    return icon;
+  }
+
+  function renderChoiceOptions(key, entries, total) {
+    const container = document.querySelector(`[data-filter-options="${key}"]`);
+    if (!container) return;
+    container.replaceChildren();
+    const options = [{ value: "", count: total }, ...(entries || [])];
+    for (const entry of options) {
+      const value = entry.value ?? entry.name ?? entry.uom ?? "";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.filter = key;
+      button.dataset.value = value;
+      button.setAttribute("role", "radio");
+      button.setAttribute("aria-checked", String(state[key] === value));
+      button.classList.toggle("is-active", state[key] === value);
+      const marker = document.createElement("span");
+      marker.className = "mk-filter-mark";
+      marker.setAttribute("aria-hidden", "true");
+      const label = document.createElement("span");
+      if (!value) label.textContent = key === "brand" ? t("all_brands") : key === "packaging" ? t("all_packaging") : t("all");
+      else if (key === "brand") label.textContent = localized(entry.label_de || entry.name, entry.label_fa);
+      else if (key === "packaging") label.textContent = entry.uom;
+      else label.textContent = t(value);
+      const optionCount = document.createElement("span");
+      optionCount.className = "mk-filter-count";
+      optionCount.textContent = String(entry.count ?? 0);
+      button.append(marker, label, optionCount);
+      button.addEventListener("click", () => {
+        state[key] = value;
+        state.page = 1;
+        loadCatalog();
+      });
+      container.append(button);
+    }
   }
 
   function renderGroupNodes(nodes, container, depth = 1) {
@@ -301,12 +362,15 @@
     const all = document.createElement("button");
     all.type = "button";
     all.classList.toggle("is-active", !state.item_group);
+    const allMarker = document.createElement("span");
+    allMarker.className = "mk-filter-mark";
+    allMarker.setAttribute("aria-hidden", "true");
     const allLabel = document.createElement("span");
     allLabel.textContent = t("all_categories");
     const allCount = document.createElement("span");
     allCount.className = "mk-category-count";
-    allCount.textContent = String((filterData.item_groups || []).reduce((sum, node) => sum + Number(node.count || 0), 0));
-    all.append(allLabel, allCount);
+    allCount.textContent = String(filterData.total_count ?? (filterData.item_groups || []).reduce((sum, node) => sum + Number(node.count || 0), 0));
+    all.append(allMarker, allLabel, allCount);
     all.addEventListener("click", () => { state.item_group = ""; state.page = 1; loadCatalog(); });
     tree.append(all);
     const roots = document.createElement("div");
@@ -316,24 +380,18 @@
 
     const quick = document.querySelector("[data-quick-nav]");
     quick.replaceChildren();
-    for (const node of (filterData.item_groups || []).slice(0, 7)) {
+    for (const node of (filterData.item_groups || [])) {
       const button = document.createElement("button");
       button.type = "button";
-      button.textContent = localized(node.label_de || node.name, node.label_fa);
+      button.append(categoryIcon(node.label_de || node.name), document.createTextNode(localized(node.label_de || node.name, node.label_fa)));
       button.classList.toggle("is-active", state.item_group === node.name);
-      button.addEventListener("click", () => { state.item_group = node.name; state.page = 1; loadCatalog(); });
+      button.addEventListener("click", () => selectCategory(node.name));
       quick.append(button);
     }
 
-    const brand = document.querySelector("#mk-brand");
-    const previous = state.brand;
-    brand.replaceChildren(new Option(t("all_brands"), ""));
-    for (const entry of filterData.brands || []) {
-      const value = typeof entry === "string" ? entry : entry.name;
-      const label = typeof entry === "string" ? entry : localized(entry.label_de || entry.name, entry.label_fa);
-      brand.add(new Option(label, value));
-    }
-    brand.value = previous;
+    renderChoiceOptions("brand", filterData.brands || [], filterData.total_count || 0);
+    renderChoiceOptions("packaging", filterData.packaging || [], filterData.total_count || 0);
+    renderChoiceOptions("availability", filterData.availability || [], filterData.total_count || 0);
     document.querySelector("[data-brand-block]").hidden = !(filterData.brands || []).length;
   }
 
@@ -364,7 +422,7 @@
   function renderProducts() {
     grid.replaceChildren();
     const template = document.querySelector("#mk-product-template");
-    for (const item of items) {
+    for (const [itemIndex, item] of items.entries()) {
       const fragment = template.content.cloneNode(true);
       translateTree(fragment);
       const card = fragment.querySelector(".mk-card");
@@ -379,15 +437,27 @@
         image.addEventListener("error", () => { image.hidden = true; placeholder.hidden = false; }, { once: true });
       } else image.hidden = true;
 
-      const badge = card.querySelector(".mk-badge");
-      badge.textContent = t(item.availability === "in_stock" ? "in_stock" : "out_of_stock");
-      badge.classList.toggle("is-stocked", item.availability === "in_stock");
-      card.querySelector(".mk-card__brand").textContent = localized(item.brand, item.brand_name_fa) || t("assortment_fallback");
+      card.querySelector(".mk-card__brand").textContent = localized(item.brand, item.brand_name_fa) || localized(item.item_group_name || item.item_group, item.item_group_name_fa) || t("assortment_fallback");
       card.querySelector("h2").textContent = itemName;
       card.querySelector(".mk-card__code").textContent = `${t("article_number")}: ${item.item_code}`;
-      card.querySelector(".mk-card__category").textContent = localized(item.item_group, item.item_group_name_fa);
+      card.querySelector(".mk-card__category").textContent = localized(item.item_group_name || item.item_group, item.item_group_name_fa);
       card.querySelector(".mk-card__description").textContent = item.description || t("description_fallback");
+      card.querySelector(".mk-card__unit").textContent = item.stock_uom || "";
       card.querySelector(".mk-card__packaging").textContent = item.packaging;
+      const availability = card.querySelector(".mk-card__availability");
+      availability.querySelector("b").textContent = t(item.availability === "in_stock" ? "in_stock" : "out_of_stock");
+      availability.classList.toggle("is-stocked", item.availability === "in_stock");
+      const detailsPanel = card.querySelector(".mk-card__details");
+      const detailsButton = card.querySelector("[data-card-details]");
+      detailsPanel.id = `mk-card-details-${itemIndex}`;
+      detailsButton.setAttribute("aria-controls", detailsPanel.id);
+      detailsButton.setAttribute("aria-expanded", "false");
+      detailsButton.addEventListener("click", () => {
+        const expanded = detailsButton.getAttribute("aria-expanded") !== "true";
+        detailsButton.setAttribute("aria-expanded", String(expanded));
+        detailsPanel.hidden = !expanded;
+        card.classList.toggle("is-details-open", expanded);
+      });
       const price = card.querySelector(".mk-card__price");
       price.textContent = sellerMode ? (customer ? t("loading_price") : t("select_customer_price")) : customerMode ? t("customer_price_policy") : t("price_request");
 
@@ -429,7 +499,7 @@
           const exact = document.createElement("span");
           exact.className = "mk-exact-stock";
           exact.textContent = `${t("available")}: ${formatQty(item.available_stock)} ${item.stock_uom}`;
-          card.querySelector(".mk-card__meta").prepend(exact);
+          card.querySelector(".mk-card__facts").append(exact);
           const details = card.querySelector(".mk-stock-details");
           details.hidden = false;
           for (const row of item.warehouses || []) {
@@ -685,11 +755,10 @@
 
   document.querySelector("[data-search-form]").addEventListener("submit", (event) => { event.preventDefault(); state.search = searchInput.value.normalize("NFC").trim(); state.page = 1; loadCatalog(); });
   searchInput.addEventListener("input", debounce(() => { state.search = searchInput.value.normalize("NFC").trim(); state.page = 1; loadCatalog(); }, 350));
-  document.querySelectorAll("[data-filter]").forEach((control) => control.addEventListener("change", () => { state[control.dataset.filter] = control.value; state.page = 1; loadCatalog(); }));
   document.querySelector("[data-sort]").addEventListener("change", (event) => { state.sort = event.target.value; state.page = 1; loadCatalog(); });
   document.querySelector("[data-reset-filters]").addEventListener("click", () => {
     Object.assign(state, { search: "", item_group: "", brand: "", packaging: "", availability: "", page: 1 });
-    searchInput.value = ""; document.querySelectorAll("[data-filter]").forEach((control) => { control.value = ""; }); loadCatalog();
+    searchInput.value = ""; loadCatalog();
   });
   document.querySelector("[data-filter-open]").addEventListener("click", openFilters);
   document.querySelector("[data-filter-close]").addEventListener("click", closePanels);

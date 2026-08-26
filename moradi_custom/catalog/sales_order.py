@@ -39,7 +39,6 @@ def build_sales_order(items: Any):
         order.transaction_date = nowdate()
         order.delivery_date = nowdate()
         order.set_warehouse = warehouse
-        order.flags.ignore_permissions = True
         for selection in selections:
             order.append(
                 "items",
@@ -112,7 +111,7 @@ def create_draft(items: Any, idempotency_token: str) -> dict[str, str]:
             frappe.set_user("Administrator")
             order.owner = user
             order.modified_by = user
-            order.insert(ignore_permissions=True)
+            order.insert()
             # Frappe stamps the current service account during insert. Restore
             # the authenticated portal user as the Draft's auditable owner.
             frappe.db.set_value(

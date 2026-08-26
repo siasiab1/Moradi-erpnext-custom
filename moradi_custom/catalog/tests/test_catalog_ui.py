@@ -40,6 +40,36 @@ class TestCatalogUISanity(unittest.TestCase):
         self.assertIn('renderGroupNodes(children, childGroup, depth + 1)', self.javascript)
         self.assertIn('event.key === "ArrowRight"', self.javascript)
         self.assertIn('event.key === "ArrowLeft"', self.javascript)
+        self.assertIn("for (const node of (filterData.item_groups || []))", self.javascript)
+        self.assertNotIn("filterData.item_groups || []).slice", self.javascript)
+
+    def test_packaging_filter_is_populated_from_erpnext_uom_data(self):
+        self.assertNotIn('value="carton"', self.html)
+        self.assertNotIn('value="single"', self.html)
+        self.assertIn('renderChoiceOptions("packaging", filterData.packaging || []', self.javascript)
+        self.assertIn('else if (key === "packaging") label.textContent = entry.uom', self.javascript)
+
+    def test_mockup_layout_is_preserved_without_limiting_dynamic_categories(self):
+        for marker in (
+            'class="mk-category-strip"',
+            'class="mk-filter-options"',
+            'class="mk-card__facts"',
+            'data-card-details',
+            'data-i18n="sort_by"',
+        ):
+            with self.subTest(marker=marker):
+                self.assertIn(marker, self.html)
+        self.assertIn("grid-template-columns: minmax(112px, 44%)", self.css)
+        self.assertIn("object-fit: contain", self.css)
+        self.assertIn("for (const node of (filterData.item_groups || []))", self.javascript)
+        self.assertNotIn("quickCategories", self.javascript)
+        self.assertNotIn(".slice(0, 5)", self.javascript)
+        self.assertNotIn(".slice(0, 7)", self.javascript)
+
+    def test_unknown_category_icons_use_generic_presentation_only(self):
+        self.assertIn('let type = "generic"', self.javascript)
+        self.assertIn('generic:', self.javascript)
+        self.assertNotIn("selected.length === 5", self.javascript)
 
     def test_customer_picker_is_a_debounced_accessible_combobox(self):
         self.assertIn('role="combobox"', self.html)
