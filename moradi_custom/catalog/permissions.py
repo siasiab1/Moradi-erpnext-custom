@@ -4,13 +4,28 @@ import frappe
 from frappe import _
 
 
+def get_user_type(*, user: str | None = None) -> str | None:
+    user = user or frappe.session.user
+    if not user or user == "Guest":
+        return None
+    return frappe.db.get_value("User", user, "user_type", cache=True)
+
+
+def can_access_desk(*, user: str | None = None) -> bool:
+    """Return Frappe's server-side Desk-capability classification.
+
+    Frappe reserves Desk for ``System User`` accounts. This website hint does
+    not replace the authorization enforced by the Desk route itself.
+    """
+    return get_user_type(user=user) == "System User"
+
+
 def is_salesperson() -> bool:
     user = frappe.session.user
     if not user or user == "Guest":
         return False
 
-    user_type = frappe.db.get_value("User", user, "user_type", cache=True)
-    if user_type != "System User":
+    if not can_access_desk(user=user):
         return False
 
     return all(
@@ -34,14 +49,9 @@ def require_salesperson() -> str:
 def require_customer_search_access() -> str:
     """Authorize the narrow Seller-only Customer picker capability."""
     user = frappe.session.user
-    user_type = (
-        frappe.db.get_value("User", user, "user_type", cache=True)
-        if user and user != "Guest"
-        else None
-    )
     allowed = all(
         (
-            user_type == "System User",
+            can_access_desk(user=user),
             frappe.has_permission("Sales Invoice", ptype="create", user=user),
             frappe.has_permission("Customer", ptype="read", user=user),
         )
@@ -80,8 +90,7 @@ def get_portal_customer(*, user: str | None = None, required: bool = False):
             frappe.throw(_("Bitte melden Sie sich als Kunde an."), frappe.PermissionError)
         return None
 
-    user_type = frappe.db.get_value("User", user, "user_type", cache=True)
-    if user_type != "Website User":
+    if get_user_type(user=user) != "Website User":
         if required:
             frappe.throw(denied, frappe.PermissionError)
         return None

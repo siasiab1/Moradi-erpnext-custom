@@ -26,7 +26,7 @@ from moradi_custom.catalog.data import (
     assert_public_payload_safe,
     available_quantity,
 )
-from moradi_custom.catalog.permissions import is_salesperson
+from moradi_custom.catalog.permissions import can_access_desk, is_salesperson
 from moradi_custom.catalog.sales_invoice import _clean_selections
 
 
@@ -111,6 +111,13 @@ class TestCatalogData(unittest.TestCase):
 
 
 class TestCatalogSecurity(unittest.TestCase):
+    def test_only_system_users_receive_desk_capability(self):
+        frappe.session.user = "internal@example.test"
+        frappe.db.get_value.return_value = "System User"
+        self.assertTrue(can_access_desk())
+        frappe.db.get_value.return_value = "Website User"
+        self.assertFalse(can_access_desk())
+
     def test_website_user_is_never_a_salesperson(self):
         frappe.session.user = "portal@example.test"
         frappe.db.get_value.return_value = "Website User"

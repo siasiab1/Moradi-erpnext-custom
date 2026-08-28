@@ -7,8 +7,11 @@ app_license = "Proprietary"
 
 required_apps = ["erpnext", "print_designer"]
 
-# Serve the Moradi Food website landing page to guests at the site root.
-home_page = "index"
+# Use the approved Katalog as the website home page. The before-request hook
+# also pins authenticated root requests to the same page because Frappe may
+# otherwise prefer per-role or Portal Settings home pages.
+home_page = "katalog"
+before_request = "moradi_custom.homepage.route_root_to_katalog"
 
 # Apply isolated website branding to login and customer-portal routes; native
 # branding settings would also affect Desk, password reset, and outgoing email.

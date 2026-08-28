@@ -7,6 +7,7 @@
   <meta name="theme-color" content="#0d432f">
   <meta name="x-frappe-csrf-token" content="{{ csrf_token }}">
   <title>Produktkatalog | Moradi Food</title>
+  <link rel="canonical" href="{{ canonical_url }}">
   <link rel="preload" href="/assets/moradi_custom/fonts/inter/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/moradi_custom/fonts/vazirmatn/Vazirmatn-Variable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/moradi_custom/css/moradi-katalog.css?v=2.3.0">
@@ -27,10 +28,21 @@
       </form>
       <div class="mk-header__actions">
         <nav class="mk-nav" aria-label="Hauptnavigation" data-i18n-aria-label="main_navigation">
-          <a class="is-active" href="/katalog" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h6.5A3.5 3.5 0 0 1 14 9v10.5H7.5A3.5 3.5 0 0 0 4 23V5.5Zm16 0h-2.5A3.5 3.5 0 0 0 14 9v10.5h2.5A3.5 3.5 0 0 1 20 23V5.5Z"/></svg><span data-i18n="catalog">Katalog</span></a>
+          <a class="is-active" href="/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h6.5A3.5 3.5 0 0 1 14 9v10.5H7.5A3.5 3.5 0 0 0 4 23V5.5Zm16 0h-2.5A3.5 3.5 0 0 0 14 9v10.5h2.5A3.5 3.5 0 0 1 20 23V5.5Z"/></svg><span data-i18n="catalog">Katalog</span></a>
+          {% if customer_mode %}
+          <a href="/orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span>Meine Bestellungen</span></a>
+          <a href="/invoices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 5h6M9 12h6"/></svg><span>Meine Rechnungen</span></a>
+          <a href="/logout" data-logout><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H5v16h6M14 8l4 4-4 4M18 12H8"/></svg><span>Abmelden</span></a>
+          {% elif can_access_desk %}
+          <a href="/app"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-4.2 3-6.3 7-6.3s6.3 2.1 7 6.3"/></svg><span>Moradifood Desk</span></a>
+          <a href="/logout" data-logout><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H5v16h6M14 8l4 4-4 4M18 12H8"/></svg><span>Abmelden</span></a>
+          {% elif current_user %}
+          <a href="/logout" data-logout><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H5v16h6M14 8l4 4-4 4M18 12H8"/></svg><span>Abmelden</span></a>
+          {% else %}
           <a href="/about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-4.2 3-6.3 7-6.3s6.3 2.1 7 6.3"/></svg><span data-i18n="about">Über uns</span></a>
           <a href="/contact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9h8M8 12h5"/></svg><span data-i18n="contact">Kontakt</span></a>
-          {% if current_user %}<a href="/app"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-4.2 3-6.3 7-6.3s6.3 2.1 7 6.3"/></svg><span data-i18n="account">Mein Konto</span></a>{% else %}<a href="/login?redirect-to=/katalog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h6v16h-6M10 8l4 4-4 4M14 12H4"/></svg><span data-i18n="login">Anmelden</span></a>{% endif %}
+          <a href="/login?redirect-to=/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h6v16h-6M10 8l4 4-4 4M14 12H4"/></svg><span data-i18n="login">Anmelden</span></a>
+          {% endif %}
         </nav>
         <div class="mk-language" role="group" aria-label="Sprache" data-i18n-aria-label="language">
           <button type="button" data-language="de" aria-pressed="true">DE</button>
@@ -99,11 +111,11 @@
           <span><strong>Moradi Food e.U.</strong><small>Austria</small></span>
         </a>
         <div class="mk-footer__services" aria-label="Kundenservice" data-i18n-aria-label="customer_services">
-          <a class="mk-footer__service" href="/katalog">
+          <a class="mk-footer__service" href="/">
             <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 7c-3-3-7-4-12-3v20c5-1 9 0 12 3m0-20c3-3 7-4 12-3v20c-5-1-9 0-12 3V7Z"/></svg>
             <span><strong data-i18n="service_catalog">Produktkatalog</strong><small data-i18n="service_catalog_text">Unser breites Sortiment hochwertiger Lebensmittel entdecken.</small></span>
           </a>
-          <a class="mk-footer__service" href="/customer">
+          <a class="mk-footer__service" href="/orders">
             <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 3h13l6 6v20H7V3Zm13 0v7h6M11 15h11M11 20h8M11 25h6"/></svg>
             <span><strong data-i18n="service_orders">Bestellungen &amp; Rechnungen</strong><small data-i18n="service_orders_text">Bestellungen, Rechnungen und Lieferstatus einsehen.</small></span>
           </a>
@@ -157,5 +169,6 @@
 
   <script src="/assets/moradi_custom/js/moradi-katalog-api.js?v=2.3.0" defer></script>
   <script src="/assets/moradi_custom/js/moradi-katalog.js?v=2.3.0" defer></script>
+  <script src="/assets/moradi_custom/js/moradi-katalog-auth.js?v=2.4.0" defer></script>
 </body>
 </html>
