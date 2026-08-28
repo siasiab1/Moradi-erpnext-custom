@@ -12,6 +12,7 @@ required_apps = ["erpnext", "print_designer"]
 # otherwise prefer per-role or Portal Settings home pages.
 home_page = "katalog"
 before_request = "moradi_custom.homepage.route_root_to_katalog"
+website_route_rules = [{"from_route": "/ueber-uns", "to_route": "ueber_uns"}]
 
 # Apply isolated website branding to login and customer-portal routes; native
 # branding settings would also affect Desk, password reset, and outgoing email.

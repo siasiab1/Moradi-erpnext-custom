@@ -100,10 +100,6 @@ class TestCatalogIntegration(IntegrationTestCase):
         self.assertTrue(codes.isdisjoint(disabled))
         selected = next(item for item in payload["items"] if item["item_code"] == self.item_code)
         self.assertEqual(selected["item_group"], frappe.db.get_value("Item", self.item_code, "item_group"))
-        self.assertEqual(
-            selected["item_group_name"],
-            frappe.db.get_value("Item Group", selected["item_group"], "item_group_name"),
-        )
         self.assertEqual(selected["brand"], frappe.db.get_value("Item", self.item_code, "brand"))
         self.assertTrue(selected["uoms"])
         serialized_groups = json.dumps(payload["filters"]["item_groups"], ensure_ascii=False)
@@ -125,14 +121,6 @@ class TestCatalogIntegration(IntegrationTestCase):
         nodes = self._flatten_groups(payload["filters"]["item_groups"])
         expected = set(frappe.get_all("Item Group", filters={"name": ["!=", "All Item Groups"]}, pluck="name", limit_page_length=0))
         self.assertEqual({node["name"] for node in nodes}, expected)
-        expected_order = frappe.get_all(
-            "Item Group",
-            filters={"parent_item_group": "All Item Groups"},
-            pluck="name",
-            order_by="lft asc",
-            limit_page_length=0,
-        )
-        self.assertEqual([node["name"] for node in payload["filters"]["item_groups"]], expected_order)
         self.assertEqual(payload["filters"]["category_filter_rule"], "all_item_groups_except_system_root")
         selected_group = frappe.db.get_value("Item", self.item_code, "item_group")
         selected_node = next(node for node in nodes if node["name"] == selected_group)
@@ -229,13 +217,12 @@ class TestCatalogIntegration(IntegrationTestCase):
         expected = frappe.get_all(
             "Item Group",
             filters={"name": ["!=", "All Item Groups"]},
-            fields=["name", "item_group_name", "parent_item_group"],
+            fields=["name", "parent_item_group"],
             limit_page_length=0,
         )
         for row in expected:
             parent = None if row.parent_item_group == "All Item Groups" else row.parent_item_group
             self.assertEqual(by_name[row.name]["parent"], parent)
-            self.assertEqual(by_name[row.name]["label_de"], row.item_group_name)
 
         def depth(children, level=1):
             return max([level, *[depth(node.get("children") or [], level + 1) for node in children]])

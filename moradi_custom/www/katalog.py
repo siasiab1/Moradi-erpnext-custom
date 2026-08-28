@@ -13,6 +13,7 @@ from moradi_custom.catalog.permissions import (
 
 def get_context(context):
     context.no_cache = 1
+    context.active_page = "catalog"
     context.is_guest = frappe.session.user == "Guest"
     context.seller_mode = is_salesperson()
     context.customer_mode = not context.seller_mode and is_portal_customer()

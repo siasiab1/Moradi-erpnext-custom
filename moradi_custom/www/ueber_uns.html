@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="de" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Über Moradi Food e.U.: Lebensmittel für Gastronomie, Handel und Großverbraucher sowie Kontaktinformationen.">
+  <meta name="theme-color" content="#0d432f">
+  <meta name="x-frappe-csrf-token" content="{{ csrf_token }}">
+  <title>Über uns | Moradi Food</title>
+  <link rel="canonical" href="{{ canonical_url }}">
+  <link rel="preload" href="/assets/moradi_custom/fonts/inter/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/moradi_custom/fonts/vazirmatn/Vazirmatn-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/moradi_custom/css/moradi-katalog.css?v=2.4.1">
+</head>
+<body class="mk-about-page" data-user-mode="{{ user_mode }}" data-seller-mode="{{ '1' if seller_mode else '0' }}" data-customer-mode="{{ '1' if customer_mode else '0' }}">
+  <a class="mk-skip-link" href="#main-content" data-i18n="skip_content">Zum Inhalt springen</a>
+
+  {% include "moradi_custom/templates/includes/moradi_site_header.html" %}
+
+  <main id="main-content" class="mk-about">
+    <section class="mk-about__hero">
+      <div class="mk-shell mk-about__hero-inner">
+        <p class="mk-about__eyebrow" data-i18n="about_eyebrow">Moradi Food e.U.</p>
+        <h1 data-i18n="about_title">Über uns</h1>
+        <p data-i18n="about_intro">Lebensmittel für Gastronomie, Handel und Großverbraucher.</p>
+      </div>
+    </section>
+
+    <section class="mk-about__section mk-shell" aria-labelledby="about-company-heading">
+      <div class="mk-about__copy">
+        <p class="mk-about__section-number" aria-hidden="true">01</p>
+        <div>
+          <h2 id="about-company-heading" data-i18n="about_company_heading">Über Moradi Food</h2>
+          <p data-i18n="about_company_text">Moradi Food e.U. bietet ein breites Sortiment an Lebensmitteln für gewerbliche Kunden in Österreich. Unser Katalog verbindet aktuelle Produktinformationen mit einer direkten Bestellmöglichkeit für registrierte Kunden.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="mk-about__values" aria-labelledby="focus-heading">
+      <div class="mk-shell">
+        <div class="mk-about__section-heading">
+          <p class="mk-about__section-number" aria-hidden="true">02</p>
+          <h2 id="focus-heading" data-i18n="focus_heading">Unser Fokus</h2>
+        </div>
+        <div class="mk-about__value-grid">
+          <article><h3 data-i18n="focus_assortment_title">Sortiment</h3><p data-i18n="focus_assortment_text">Eine übersichtliche Auswahl hochwertiger Lebensmittel für den professionellen Bedarf.</p></article>
+          <article><h3 data-i18n="focus_process_title">Verlässliche Abläufe</h3><p data-i18n="focus_process_text">Klare Produktinformationen und nachvollziehbare Bestellabläufe über ERPNext.</p></article>
+          <article><h3 data-i18n="focus_contact_title">Persönlicher Kontakt</h3><p data-i18n="focus_contact_text">Bei Fragen zu Sortiment und Bestellung ist unser Team telefonisch erreichbar.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="mk-about__contact mk-shell" id="kontakt" aria-labelledby="contact-heading">
+      <div class="mk-about__section-heading">
+        <p class="mk-about__section-number" aria-hidden="true">03</p>
+        <div><h2 id="contact-heading" data-i18n="contact_heading">Kontakt</h2><p data-i18n="contact_note">Wir helfen Ihnen gerne bei Fragen zu Produkten und Bestellungen.</p></div>
+      </div>
+      <div class="mk-contact-grid">
+        <a class="mk-contact-card" href="tel:+436602090000">
+          <span data-i18n="phone_label">Telefon</span>
+          <strong dir="ltr">+43 660 2090000</strong>
+        </a>
+        <address class="mk-contact-card">
+          <span data-i18n="address_label">Adresse</span>
+          <strong dir="ltr">Logistikstraße 7<br>Halle B-Top 10<br>2102 Hagenbrunn, Österreich</strong>
+        </address>
+      </div>
+    </section>
+  </main>
+
+  {% include "moradi_custom/templates/includes/moradi_site_footer.html" %}
+
+  <script src="/assets/moradi_custom/js/moradi-site-i18n.js?v=2.4.1" defer></script>
+  <script src="/assets/moradi_custom/js/moradi-about.js?v=2.4.2" defer></script>
+  <script src="/assets/moradi_custom/js/moradi-katalog-auth.js?v=2.4.1" defer></script>
+</body>
+</html>

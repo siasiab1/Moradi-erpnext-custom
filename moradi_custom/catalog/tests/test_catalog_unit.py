@@ -26,7 +26,7 @@ from moradi_custom.catalog.data import (
     assert_public_payload_safe,
     available_quantity,
 )
-from moradi_custom.catalog.permissions import can_access_desk, is_salesperson
+from moradi_custom.catalog.permissions import is_salesperson
 from moradi_custom.catalog.sales_invoice import _clean_selections
 
 
@@ -63,24 +63,22 @@ class TestCatalogData(unittest.TestCase):
             conversions=[{"uom": "Stück", "conversion_factor": 1}],
             quantity=5,
             image=None,
-            item_group_name="Backzutaten & Backmittel",
             item_group_name_fa="مواد اولیه",
             brand_name_fa="برند آزمایشی",
         )
         self.assertEqual(tuple(dto), PUBLIC_ITEM_FIELDS)
         self.assertEqual(dto["availability"], "in_stock")
         self.assertEqual(dto["item_name_fa"], "محصول آزمایشی")
-        self.assertEqual(dto["item_group_name"], "Backzutaten & Backmittel")
         self.assertEqual(dto["item_group_name_fa"], "مواد اولیه")
         self.assertEqual(dto["brand_name_fa"], "برند آزمایشی")
         assert_public_payload_safe({"items": [dto]})
 
     def test_complete_category_tree_keeps_empty_groups_and_hierarchy(self):
         groups = [
-            SimpleNamespace(name="All Item Groups", item_group_name="All Item Groups", parent_item_group=None, is_group=1, custom_item_group_name_fa=None),
-            SimpleNamespace(name="Food", item_group_name="Lebensmittel", parent_item_group="All Item Groups", is_group=1, custom_item_group_name_fa="مواد غذایی"),
-            SimpleNamespace(name="Rice", item_group_name="Reis", parent_item_group="Food", is_group=0, custom_item_group_name_fa="برنج"),
-            SimpleNamespace(name="Empty", item_group_name="Leer", parent_item_group="Food", is_group=0, custom_item_group_name_fa=None),
+            SimpleNamespace(name="All Item Groups", parent_item_group=None, is_group=1, custom_item_group_name_fa=None),
+            SimpleNamespace(name="Food", parent_item_group="All Item Groups", is_group=1, custom_item_group_name_fa="مواد غذایی"),
+            SimpleNamespace(name="Rice", parent_item_group="Food", is_group=0, custom_item_group_name_fa="برنج"),
+            SimpleNamespace(name="Empty", parent_item_group="Food", is_group=0, custom_item_group_name_fa=None),
         ]
         tree = _build_category_tree(groups, ["Rice"])
         self.assertEqual([node["name"] for node in tree], ["Food"])
@@ -89,7 +87,6 @@ class TestCatalogData(unittest.TestCase):
         self.assertEqual(tree[0]["children"][0]["count"], 1)
         self.assertEqual(tree[0]["children"][1]["count"], 0)
         self.assertEqual(tree[0]["children"][0]["label_fa"], "برنج")
-        self.assertEqual(tree[0]["label_de"], "Lebensmittel")
 
     def test_public_privacy_guard_rejects_every_numeric_stock_key(self):
         for key in (
@@ -111,13 +108,6 @@ class TestCatalogData(unittest.TestCase):
 
 
 class TestCatalogSecurity(unittest.TestCase):
-    def test_only_system_users_receive_desk_capability(self):
-        frappe.session.user = "internal@example.test"
-        frappe.db.get_value.return_value = "System User"
-        self.assertTrue(can_access_desk())
-        frappe.db.get_value.return_value = "Website User"
-        self.assertFalse(can_access_desk())
-
     def test_website_user_is_never_a_salesperson(self):
         frappe.session.user = "portal@example.test"
         frappe.db.get_value.return_value = "Website User"

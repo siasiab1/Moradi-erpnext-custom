@@ -12,11 +12,7 @@ def get_user_type(*, user: str | None = None) -> str | None:
 
 
 def can_access_desk(*, user: str | None = None) -> bool:
-    """Return Frappe's server-side Desk-capability classification.
-
-    Frappe reserves Desk for ``System User`` accounts. This website hint does
-    not replace the authorization enforced by the Desk route itself.
-    """
+    """Return Frappe's server-side Desk-capability classification."""
     return get_user_type(user=user) == "System User"
 
 

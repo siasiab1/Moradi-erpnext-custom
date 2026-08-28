@@ -15,15 +15,13 @@ class TestHomepageRouting(unittest.TestCase):
     def setUp(self):
         frappe.local = SimpleNamespace(flags=SimpleNamespace(), request=None)
 
-    def test_get_root_is_internally_pinned_to_katalog(self):
-        frappe.local.request = SimpleNamespace(path="/", method="GET")
-        route_root_to_katalog()
-        self.assertEqual(frappe.local.flags.home_page, KATALOG_ROUTE)
-
-    def test_head_root_is_internally_pinned_to_katalog(self):
-        frappe.local.request = SimpleNamespace(path="/", method="HEAD")
-        route_root_to_katalog()
-        self.assertEqual(frappe.local.flags.home_page, KATALOG_ROUTE)
+    def test_get_and_head_root_are_internally_pinned_to_katalog(self):
+        for method in ("GET", "HEAD"):
+            with self.subTest(method=method):
+                frappe.local.flags = SimpleNamespace()
+                frappe.local.request = SimpleNamespace(path="/", method=method)
+                route_root_to_katalog()
+                self.assertEqual(frappe.local.flags.home_page, KATALOG_ROUTE)
 
     def test_non_root_and_post_requests_keep_standard_routing(self):
         for path, method in (("/app", "GET"), ("/katalog", "GET"), ("/", "POST")):

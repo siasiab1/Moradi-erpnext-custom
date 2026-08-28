@@ -10,48 +10,12 @@
   <link rel="canonical" href="{{ canonical_url }}">
   <link rel="preload" href="/assets/moradi_custom/fonts/inter/InterVariable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/assets/moradi_custom/fonts/vazirmatn/Vazirmatn-Variable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/moradi_custom/css/moradi-katalog.css?v=2.3.0">
+  <link rel="stylesheet" href="/assets/moradi_custom/css/moradi-katalog.css?v=2.4.1">
 </head>
 <body data-user-mode="{{ user_mode }}" data-seller-mode="{{ '1' if seller_mode else '0' }}" data-customer-mode="{{ '1' if customer_mode else '0' }}">
   <a class="mk-skip-link" href="#catalog-results" data-i18n="skip_catalog">Zum Katalog springen</a>
 
-  <header class="mk-header">
-    <div class="mk-shell mk-header__inner">
-      <a class="mk-logo" href="/" aria-label="Moradi Food Startseite" data-i18n-aria-label="home_aria">
-        <img src="/assets/moradi_custom/images/moradi-logo.jpg" alt="Moradi Food Industry" width="220" height="220">
-      </a>
-      <form class="mk-search" role="search" data-search-form>
-        <label class="mk-visually-hidden" for="mk-search-input" data-i18n="search_products">Produkte suchen</label>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m16.5 16.5 4 4"></path></svg>
-        <input id="mk-search-input" type="search" placeholder="Art.-Nr., Produkt, Marke oder Kategorie" data-i18n-placeholder="search_placeholder" autocomplete="off">
-        <button type="submit" data-i18n="search">Suchen</button>
-      </form>
-      <div class="mk-header__actions">
-        <nav class="mk-nav" aria-label="Hauptnavigation" data-i18n-aria-label="main_navigation">
-          <a class="is-active" href="/" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h6.5A3.5 3.5 0 0 1 14 9v10.5H7.5A3.5 3.5 0 0 0 4 23V5.5Zm16 0h-2.5A3.5 3.5 0 0 0 14 9v10.5h2.5A3.5 3.5 0 0 1 20 23V5.5Z"/></svg><span data-i18n="catalog">Katalog</span></a>
-          {% if customer_mode %}
-          <a href="/orders"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span>Meine Bestellungen</span></a>
-          <a href="/invoices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 5h6M9 12h6"/></svg><span>Meine Rechnungen</span></a>
-          <a href="/logout" data-logout><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H5v16h6M14 8l4 4-4 4M18 12H8"/></svg><span>Abmelden</span></a>
-          {% elif can_access_desk %}
-          <a href="/app"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-4.2 3-6.3 7-6.3s6.3 2.1 7 6.3"/></svg><span>Moradifood Desk</span></a>
-          <a href="/logout" data-logout><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H5v16h6M14 8l4 4-4 4M18 12H8"/></svg><span>Abmelden</span></a>
-          {% elif current_user %}
-          <a href="/logout" data-logout><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 4H5v16h6M14 8l4 4-4 4M18 12H8"/></svg><span>Abmelden</span></a>
-          {% else %}
-          <a href="/about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-4.2 3-6.3 7-6.3s6.3 2.1 7 6.3"/></svg><span data-i18n="about">Über uns</span></a>
-          <a href="/contact"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9h8M8 12h5"/></svg><span data-i18n="contact">Kontakt</span></a>
-          <a href="/login?redirect-to=/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 4h6v16h-6M10 8l4 4-4 4M14 12H4"/></svg><span data-i18n="login">Anmelden</span></a>
-          {% endif %}
-        </nav>
-        <div class="mk-language" role="group" aria-label="Sprache" data-i18n-aria-label="language">
-          <button type="button" data-language="de" aria-pressed="true">DE</button>
-          <span aria-hidden="true">|</span>
-          <button type="button" data-language="fa" aria-pressed="false">فارسی</button>
-        </div>
-      </div>
-    </div>
-  </header>
+  {% include "moradi_custom/templates/includes/moradi_site_header.html" %}
 
   {% if order_mode %}
   <section class="mk-orderbar" aria-label="Bestellmodus" data-i18n-aria-label="order_mode">
@@ -103,41 +67,7 @@
     </section>
   </main>
 
-  <footer class="mk-footer">
-    <div class="mk-footer__upper">
-      <div class="mk-shell mk-footer__grid">
-        <a class="mk-footer__brand" href="/" aria-label="Moradi Food Startseite" data-i18n-aria-label="home_aria">
-          <img src="/assets/moradi_custom/images/moradi-logo.jpg" alt="Moradi Food Industry" width="132" height="132">
-          <span><strong>Moradi Food e.U.</strong><small>Austria</small></span>
-        </a>
-        <div class="mk-footer__services" aria-label="Kundenservice" data-i18n-aria-label="customer_services">
-          <a class="mk-footer__service" href="/">
-            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 7c-3-3-7-4-12-3v20c5-1 9 0 12 3m0-20c3-3 7-4 12-3v20c-5-1-9 0-12 3V7Z"/></svg>
-            <span><strong data-i18n="service_catalog">Produktkatalog</strong><small data-i18n="service_catalog_text">Unser breites Sortiment hochwertiger Lebensmittel entdecken.</small></span>
-          </a>
-          <a class="mk-footer__service" href="/orders">
-            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M7 3h13l6 6v20H7V3Zm13 0v7h6M11 15h11M11 20h8M11 25h6"/></svg>
-            <span><strong data-i18n="service_orders">Bestellungen &amp; Rechnungen</strong><small data-i18n="service_orders_text">Bestellungen, Rechnungen und Lieferstatus einsehen.</small></span>
-          </a>
-        </div>
-        <a class="mk-footer__contact" href="/contact">
-          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 18v-4a10 10 0 0 1 20 0v4M6 23H4a3 3 0 0 1-3-3v-4a3 3 0 0 1 3-3h2v10Zm20 0h2a3 3 0 0 0 3-3v-4a3 3 0 0 0-3-3h-2v10Z"/><path d="M23 26c-2 2-4.5 3-8 3"/></svg>
-          <span><strong data-i18n="service_support">Kontakt &amp; Support</strong><small data-i18n="service_support_text">Unser Team hilft Ihnen gerne weiter.</small><b data-i18n="contact">Kontakt</b></span>
-        </a>
-      </div>
-    </div>
-    <div class="mk-footer__lower">
-      <div class="mk-shell">
-        <nav aria-label="Rechtliche Hinweise" data-i18n-aria-label="legal_navigation">
-          <a href="/agb" data-i18n="terms">AGB</a>
-          <a href="/privacy" data-i18n="privacy">Datenschutz</a>
-          <a href="/impressum" data-i18n="imprint">Impressum</a>
-          <a href="/cookie-settings" data-i18n="cookie_settings">Cookie-Einstellungen</a>
-        </nav>
-        <p>© 2025 Moradi Food e.U.</p>
-      </div>
-    </div>
-  </footer>
+  {% include "moradi_custom/templates/includes/moradi_site_footer.html" %}
   <div class="mk-overlay" data-overlay hidden></div>
 
   {% if order_mode %}
@@ -167,8 +97,9 @@
     </article>
   </template>
 
-  <script src="/assets/moradi_custom/js/moradi-katalog-api.js?v=2.3.0" defer></script>
-  <script src="/assets/moradi_custom/js/moradi-katalog.js?v=2.3.0" defer></script>
-  <script src="/assets/moradi_custom/js/moradi-katalog-auth.js?v=2.4.0" defer></script>
+  <script src="/assets/moradi_custom/js/moradi-site-i18n.js?v=2.4.1" defer></script>
+  <script src="/assets/moradi_custom/js/moradi-katalog-api.js?v=2.4.1" defer></script>
+  <script src="/assets/moradi_custom/js/moradi-katalog.js?v=2.4.1" defer></script>
+  <script src="/assets/moradi_custom/js/moradi-katalog-auth.js?v=2.4.1" defer></script>
 </body>
 </html>

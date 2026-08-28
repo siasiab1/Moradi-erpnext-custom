@@ -18,90 +18,9 @@
     page_size: 24,
   };
 
-  const messages = {
-    de: {
-      skip_catalog: "Zum Katalog springen", home_aria: "Moradi Food Startseite",
-      main_navigation: "Hauptnavigation", catalog: "Katalog", about: "Über uns",
-      contact: "Kontakt", language: "Sprache", account: "Mein Konto", login: "Anmelden",
-      order_mode: "Bestellmodus", seller_mode: "Verkäufermodus", customer_order: "Kundenbestellung",
-      select_customer: "Kunde auswählen", customer_placeholder: "Kundenname oder Kundennummer",
-      customer_order_hint: "Artikel auswählen und als unverbindlichen Auftragsentwurf senden.",
-      cart: "Warenkorb", create_invoice: "Rechnung als Entwurf erstellen", submit_order: "Bestellung senden",
-      search_products: "Produkte suchen", search_placeholder: "Art.-Nr., Produkt, Marke oder Kategorie",
-      search: "Suchen", quick_categories: "Schnellauswahl Kategorien", show_filters: "Filter anzeigen",
-      product_filters: "Produktfilter", filters: "Filter", close_filters: "Filter schließen",
-      categories: "Kategorien", brand: "Marke", all_brands: "Alle Marken",
-      availability: "Verfügbarkeit", all: "Alle", in_stock: "Auf Lager", out_of_stock: "Nicht verfügbar",
-      reset_filters: "Filter zurücksetzen", products: "Produkte", product_catalog: "Produktkatalog",
-      results: "Ergebnisse", sort: "Sortieren", sort_by: "Sortieren nach:", details: "Details",
-      sort_name_asc: "Produktname A–Z", sort_name_desc: "Produktname Z–A", article_number: "Art.-Nr.",
-      category: "Kategorie", loading: "Produkte werden geladen …", catalog_pages: "Katalogseiten",
-      imprint: "Impressum", close_cart: "Warenkorb schließen", empty_cart: "Der Warenkorb ist leer.",
-      subtotal: "Zwischensumme", invoice_calculation_note: "Steuern und Endsumme berechnet ERPNext im Rechnungsentwurf.",
-      customer_price_note: "Preis, Steuern und Lieferbedingungen werden serverseitig im Auftragsentwurf berechnet.",
-      stock_details: "Lagerdetails", uom: "Einheit", quantity: "Menge", add_to_cart: "Zum Warenkorb hinzufügen",
-      all_categories: "Alle Kategorien", previous: "Zurück", next: "Weiter", no_results: "Keine Produkte entsprechen Ihrer Auswahl.",
-      price_request: "Preis auf Anfrage", customer_price_policy: "Preis gemäß Auftragsbestätigung",
-      select_customer_price: "Kunde für Preis wählen", loading_price: "Preis wird geladen …",
-      no_valid_price: "Kein gültiger Preis", assortment_fallback: "Moradi Sortiment",
-      description_fallback: "Weitere Produktinformationen erhalten Sie auf Anfrage.", available: "Verfügbar",
-      choose_customer_first: "Bitte wählen Sie zuerst einen Kunden aus.", qty_positive: "Die Menge muss größer als null sein.",
-      qty_whole: "Für diese Einheit ist nur eine ganze Menge erlaubt.", qty_decrease: "Menge verringern", qty_increase: "Menge erhöhen",
-      customer_loading: "Kunden werden gesucht …", no_customer_found: "Kein Kunde gefunden.",
-      customer_search_failed: "Die Kundensuche konnte nicht ausgeführt werden.", all_in_group: "Alle",
-      product_search_failed: "Die Suche konnte nicht ausgeführt werden.", no_permission: "Sie haben keine Berechtigung.",
-      no_customer: "Kein Kunde ausgewählt", customer_label: "Kunde", signed_customer: "Angemeldetes Kundenkonto",
-      remove: "Entfernen", creating_invoice: "Entwurf wird erstellt …", creating_order: "Bestellung wird erstellt …",
-      invoice_created: "Rechnungsentwurf {name} wurde erstellt.", order_created: "Auftragsentwurf {name} wurde sicher erstellt.",
-      open_invoice: "Rechnung öffnen", server_unreachable: "Der Server ist derzeit nicht erreichbar.",
-      customer_services: "Kundenservice", legal_navigation: "Rechtliche Hinweise", terms: "AGB",
-      privacy: "Datenschutz", cookie_settings: "Cookie-Einstellungen", service_catalog: "Produktkatalog",
-      service_catalog_text: "Unser breites Sortiment hochwertiger Lebensmittel entdecken.",
-      service_orders: "Bestellungen & Rechnungen", service_orders_text: "Bestellungen, Rechnungen und Lieferstatus einsehen.",
-      service_support: "Kontakt & Support", service_support_text: "Unser Team hilft Ihnen gerne weiter."
-    },
-    fa: {
-      skip_catalog: "رفتن به کاتالوگ", home_aria: "صفحه اصلی مرادی فود",
-      main_navigation: "ناوبری اصلی", catalog: "کاتالوگ", about: "درباره ما",
-      contact: "تماس", language: "زبان", account: "حساب من", login: "ورود",
-      order_mode: "حالت سفارش", seller_mode: "حالت فروشنده", customer_order: "سفارش مشتری",
-      select_customer: "انتخاب مشتری", customer_placeholder: "نام یا شماره مشتری",
-      customer_order_hint: "کالاها را انتخاب و درخواست را به‌صورت پیش‌نویس سفارش ثبت کنید.",
-      cart: "سبد سفارش", create_invoice: "ایجاد پیش‌نویس فاکتور", submit_order: "ارسال سفارش",
-      search_products: "جستجوی کالا", search_placeholder: "شماره کالا، محصول، برند یا دسته‌بندی",
-      search: "جستجو", quick_categories: "دسته‌بندی‌های سریع", show_filters: "نمایش فیلترها",
-      product_filters: "فیلتر محصولات", filters: "فیلترها", close_filters: "بستن فیلترها",
-      categories: "دسته‌بندی‌ها", brand: "برند", all_brands: "همه برندها",
-      availability: "موجودی", all: "همه", in_stock: "موجود", out_of_stock: "ناموجود",
-      reset_filters: "پاک‌کردن فیلترها", products: "محصول", product_catalog: "کاتالوگ محصولات",
-      results: "نتیجه", sort: "مرتب‌سازی", sort_by: "مرتب‌سازی بر اساس:", details: "جزئیات",
-      sort_name_asc: "نام محصول الف–ی", sort_name_desc: "نام محصول ی–الف", article_number: "شماره کالا",
-      category: "دسته‌بندی", loading: "در حال بارگذاری محصولات…", catalog_pages: "صفحه‌های کاتالوگ",
-      imprint: "اطلاعات حقوقی", close_cart: "بستن سبد", empty_cart: "سبد سفارش خالی است.",
-      subtotal: "جمع جزء", invoice_calculation_note: "مالیات و مبلغ نهایی را ERPNext در پیش‌نویس فاکتور محاسبه می‌کند.",
-      customer_price_note: "قیمت، مالیات و شرایط تحویل در پیش‌نویس سفارش و سمت سرور محاسبه می‌شوند.",
-      stock_details: "جزئیات انبار", uom: "واحد", quantity: "تعداد", add_to_cart: "افزودن به سبد",
-      all_categories: "همه دسته‌بندی‌ها", previous: "قبلی", next: "بعدی", no_results: "محصولی مطابق انتخاب شما یافت نشد.",
-      price_request: "قیمت با استعلام", customer_price_policy: "قیمت طبق تأیید سفارش",
-      select_customer_price: "برای قیمت، مشتری را انتخاب کنید", loading_price: "در حال دریافت قیمت…",
-      no_valid_price: "قیمت معتبر موجود نیست", assortment_fallback: "محصولات مرادی",
-      description_fallback: "برای اطلاعات بیشتر محصول با ما تماس بگیرید.", available: "قابل فروش",
-      choose_customer_first: "ابتدا مشتری را انتخاب کنید.", qty_positive: "تعداد باید بیشتر از صفر باشد.",
-      qty_whole: "برای این واحد فقط مقدار صحیح مجاز است.", qty_decrease: "کاهش تعداد", qty_increase: "افزایش تعداد",
-      customer_loading: "در حال جستجوی مشتری…", no_customer_found: "مشتری پیدا نشد.",
-      customer_search_failed: "جستجوی مشتری انجام نشد.", all_in_group: "همه",
-      product_search_failed: "جستجو انجام نشد.", no_permission: "شما مجوز دسترسی ندارید.",
-      no_customer: "مشتری انتخاب نشده", customer_label: "مشتری", signed_customer: "حساب مشتری واردشده",
-      remove: "حذف", creating_invoice: "در حال ایجاد پیش‌نویس…", creating_order: "در حال ثبت سفارش…",
-      invoice_created: "پیش‌نویس فاکتور {name} ایجاد شد.", order_created: "پیش‌نویس سفارش {name} با موفقیت ایجاد شد.",
-      open_invoice: "بازکردن فاکتور", server_unreachable: "سرور در دسترس نیست.",
-      customer_services: "خدمات مشتریان", legal_navigation: "پیوندهای حقوقی", terms: "شرایط و ضوابط",
-      privacy: "حریم خصوصی", cookie_settings: "تنظیمات کوکی", service_catalog: "کاتالوگ محصولات",
-      service_catalog_text: "مجموعه گسترده محصولات غذایی باکیفیت ما را ببینید.",
-      service_orders: "سفارش‌ها و فاکتورها", service_orders_text: "سفارش‌ها، فاکتورها و وضعیت تحویل را مشاهده کنید.",
-      service_support: "تماس و پشتیبانی", service_support_text: "تیم ما با خوشحالی به شما کمک می‌کند."
-    }
-  };
+  const siteI18n = window.MoradiSiteI18n;
+  if (!siteI18n) return;
+  const messages = siteI18n.messages;
 
   let language = "de";
   let items = [];
@@ -157,6 +76,7 @@
       button.setAttribute("aria-pressed", String(active));
     });
     translateTree();
+    siteI18n.updateLocalizedLinks(language);
     if (catalogFilters) renderFilters(catalogFilters);
     if (items.length) renderProducts();
     if (lastPayload) renderPagination(lastPayload);

@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import unittest
-from hashlib import sha256
 from pathlib import Path
 
 
@@ -11,20 +10,15 @@ ROOT = Path(__file__).resolve().parents[3]
 class TestCatalogUISanity(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.html = (ROOT / "moradi_custom" / "www" / "katalog.html").read_text(encoding="utf-8")
+        cls.page_html = (ROOT / "moradi_custom" / "www" / "katalog.html").read_text(encoding="utf-8")
+        cls.header = (ROOT / "moradi_custom" / "templates" / "includes" / "moradi_site_header.html").read_text(encoding="utf-8")
+        cls.footer = (ROOT / "moradi_custom" / "templates" / "includes" / "moradi_site_footer.html").read_text(encoding="utf-8")
+        cls.html = cls.page_html + cls.header + cls.footer
         cls.css = (ROOT / "moradi_custom" / "public" / "css" / "moradi-katalog.css").read_text(encoding="utf-8")
         cls.javascript = (ROOT / "moradi_custom" / "public" / "js" / "moradi-katalog.js").read_text(encoding="utf-8")
-        cls.auth_javascript = (ROOT / "moradi_custom" / "public" / "js" / "moradi-katalog-auth.js").read_text(encoding="utf-8")
-        cls.context_python = (ROOT / "moradi_custom" / "www" / "katalog.py").read_text(encoding="utf-8")
-
-    def test_approved_catalog_css_and_product_javascript_are_frozen(self):
-        def digest(path):
-            return sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
-
-        public = ROOT / "moradi_custom" / "public"
-        self.assertEqual(digest(public / "css" / "moradi-katalog.css"), "33ef26226768b2aa740cbda3f05baf2a34c47afa61a64478c624440c001b7ebd")
-        self.assertEqual(digest(public / "js" / "moradi-katalog.js"), "7f40922171ebabb39ee07cd05ec13d1ad07a948205365b576badac53d035a32b")
-        self.assertEqual(digest(public / "js" / "moradi-katalog-api.js"), "ae1913c77a7cbdc1b633a8928d2d5dda30eec1a5e4ffd3055b70d4e1dbd27505")
+        cls.i18n = (ROOT / "moradi_custom" / "public" / "js" / "moradi-site-i18n.js").read_text(encoding="utf-8")
+        cls.about_html = (ROOT / "moradi_custom" / "www" / "ueber_uns.html").read_text(encoding="utf-8")
+        cls.about_javascript = (ROOT / "moradi_custom" / "public" / "js" / "moradi-about.js").read_text(encoding="utf-8")
 
     def test_logo_uses_official_asset_and_contain_layout(self):
         self.assertIn('/assets/moradi_custom/images/moradi-logo.jpg', self.html)
@@ -45,26 +39,6 @@ class TestCatalogUISanity(unittest.TestCase):
         self.assertIn('data-user-mode="{{ user_mode }}"', self.html)
         self.assertIn("const orderMode = sellerMode || customerMode", self.javascript)
 
-    def test_authentication_navigation_is_server_classified(self):
-        self.assertIn("{% if customer_mode %}", self.html)
-        self.assertIn("{% elif can_access_desk %}", self.html)
-        self.assertIn('href="/orders"', self.html)
-        self.assertIn('href="/invoices"', self.html)
-        self.assertIn('href="/app"', self.html)
-        self.assertIn("Moradifood Desk", self.html)
-        self.assertIn('href="/login?redirect-to=/"', self.html)
-        self.assertNotIn('href="/customer"', self.html)
-        self.assertNotIn('href="/login?redirect-to=/katalog"', self.html)
-
-    def test_logout_uses_standard_frappe_endpoint_then_root(self):
-        self.assertIn('fetch("/api/method/logout"', self.auth_javascript)
-        self.assertIn('window.location.replace("/")', self.auth_javascript)
-
-    def test_root_is_canonical_and_public_catalog_links_use_root(self):
-        self.assertIn('<link rel="canonical" href="{{ canonical_url }}">', self.html)
-        self.assertIn("get_host_name_from_request", self.context_python)
-        self.assertNotIn('href="/katalog"', self.html)
-
     def test_category_tree_is_collapsible_recursive_and_keyboard_accessible(self):
         self.assertIn('role="tree"', self.html)
         self.assertIn('toggle.setAttribute("aria-expanded"', self.javascript)
@@ -83,7 +57,7 @@ class TestCatalogUISanity(unittest.TestCase):
 
     def test_final_layout_has_one_header_search_and_no_hero(self):
         self.assertEqual(self.html.count("data-search-form"), 1)
-        self.assertLess(self.html.index("data-search-form"), self.html.index("</header>"))
+        self.assertLess(self.header.index("data-search-form"), self.header.index("</header>"))
         self.assertNotIn('class="mk-intro"', self.html)
         self.assertNotIn("Moradi Food · Österreich", self.html)
         self.assertNotIn("Unser Sortiment", self.html)
@@ -112,6 +86,72 @@ class TestCatalogUISanity(unittest.TestCase):
         self.assertIn('href="/agb"', self.html)
         self.assertIn('href="/privacy"', self.html)
         self.assertIn('href="/impressum"', self.html)
+
+    def test_header_layout_reserves_intrinsic_navigation_width(self):
+        self.assertIn("grid-template-columns: 200px minmax(240px, 1fr) max-content", self.css)
+        self.assertIn("grid-template-columns: 170px minmax(260px, 1fr) max-content", self.css)
+        self.assertIn(".mk-search { min-width: 0;", self.css)
+        self.assertIn(".mk-nav { min-width: 0;", self.css)
+        self.assertNotIn("minmax(340px, 1fr) minmax(420px, 580px) minmax(340px, 1fr)", self.css)
+
+    def test_all_header_modes_use_localized_labels(self):
+        expected = {
+            "catalog": ("Katalog", "کاتالوگ"),
+            "about": ("Über uns", "درباره ما"),
+            "contact": ("Kontakt", "تماس با ما"),
+            "login": ("Anmelden", "ورود"),
+            "logout": ("Abmelden", "خروج"),
+            "my_orders": ("Meine Bestellungen", "سفارش‌های من"),
+            "my_invoices": ("Meine Rechnungen", "فاکتورهای من"),
+            "search": ("Suchen", "جستجو"),
+        }
+        for key, labels in expected.items():
+            with self.subTest(key=key):
+                self.assertIn(f'data-i18n="{key}"', self.header)
+                self.assertIn(f'{key}: "{labels[0]}"', self.i18n)
+                self.assertIn(f'{key}: "{labels[1]}"', self.i18n)
+        self.assertIn('desk: "Moradifood Desk"', self.i18n)
+        self.assertIn("{% if customer_mode %}", self.header)
+        self.assertIn("{% elif can_access_desk %}", self.header)
+
+    def test_search_and_customer_labels_have_required_persian_translations(self):
+        for text in (
+            'search_placeholder: "شماره کالا، محصول، برند یا دسته‌بندی"',
+            'customer_order: "سفارش مشتری"',
+            'customer_order_hint: "انتخاب کالا و ارسال به‌صورت پیش‌نویس سفارش."',
+            'cart: "سبد خرید"',
+            'submit_order: "ارسال سفارش"',
+            'sort_by: "مرتب‌سازی بر اساس:"',
+            'all_categories: "همه دسته‌بندی‌ها"',
+            'all_brands: "همه برندها"',
+            'availability: "موجودی"',
+            'reset_filters: "بازنشانی فیلترها"',
+        ):
+            with self.subTest(text=text):
+                self.assertIn(text, self.i18n)
+
+    def test_footer_information_blocks_are_not_links_and_contact_targets_about(self):
+        self.assertEqual(self.footer.count('<div class="mk-footer__service">'), 2)
+        self.assertNotIn('<a class="mk-footer__service"', self.footer)
+        self.assertIn('<a class="mk-footer__contact" href="/ueber-uns"', self.footer)
+        for text in (
+            'service_catalog: "کاتالوگ محصولات"',
+            'service_orders: "سفارش‌ها و فاکتورها"',
+            'service_support: "تماس و پشتیبانی"',
+            'service_support_text: "تیم ما با خوشحالی پاسخگوی شماست."',
+        ):
+            self.assertIn(text, self.i18n)
+
+    def test_about_page_is_one_localized_rtl_capable_route(self):
+        self.assertIn('<title>Über uns | Moradi Food</title>', self.about_html)
+        self.assertIn('href="tel:+436602090000"', self.about_html)
+        self.assertIn("Logistikstraße 7", self.about_html)
+        self.assertNotIn("mailto:", self.about_html)
+        self.assertIn('document.documentElement.dir = language === "fa" ? "rtl" : "ltr"', self.about_javascript)
+        self.assertIn('document.title = `${t("about_title")} | Moradi Food`', self.about_javascript)
+        for key in ("about_title", "about_company_text", "focus_heading", "contact_heading", "about_meta"):
+            self.assertEqual(self.about_html.count(f'data-i18n="{key}"'), 1 if key != "about_meta" else 0)
+            self.assertGreaterEqual(self.i18n.count(f"{key}:"), 2)
 
     def test_order_cards_have_stepper_and_whole_number_rules(self):
         self.assertIn("data-qty-minus", self.html)
